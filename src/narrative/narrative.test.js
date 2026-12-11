@@ -50,6 +50,33 @@ test("uses the published Scrollama browser bundle", () => {
   );
 });
 
+test("formats stage statistics from the processed yearly data", () => {
+  const narrative = loadNarrativeModule();
+  const yearly = [
+    {
+      year: 2007,
+      active_satellites: 3643,
+      debris_count: 19165,
+      leo_count: 19556,
+      meo_count: 2312,
+      geo_count: 940,
+    },
+    {
+      year: 2009,
+      active_satellites: 3822,
+      debris_count: 18737,
+      leo_count: 18999,
+      meo_count: 2557,
+      geo_count: 1003,
+    },
+  ];
+
+  assert.equal(
+    narrative.getStageStat(yearly, "collision"),
+    "22,808 → 22,559 tracked objects"
+  );
+});
+
 test("builds a zero-baseline stacked chart and highlights collision years", () => {
   const narrative = loadNarrativeModule();
   const yearly = [

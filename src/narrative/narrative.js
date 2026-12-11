@@ -269,6 +269,22 @@
       .sort((left, right) => right.year - left.year)[0];
   }
 
+  function getStageStat(yearly, stageId) {
+    const stage = STAGES[stageId];
+    if (!stage) {
+      return "";
+    }
+    const startRow = rowAtOrBefore(yearly, stage.start);
+    const endRow = rowAtOrBefore(yearly, stage.end);
+    if (!startRow || !endRow) {
+      return "";
+    }
+    const startTotal =
+      Number(startRow.active_satellites) + Number(startRow.debris_count);
+    const endTotal = Number(endRow.active_satellites) + Number(endRow.debris_count);
+    return `${formatNumber(startTotal)} → ${formatNumber(endTotal)} tracked objects`;
+  }
+
   function setStage(stageId) {
     const stage = STAGES[stageId];
     if (!stage || !state.chart) {
@@ -298,6 +314,11 @@
     stageCount.textContent = `${String(stageIndex + 1).padStart(2, "0")} / 03`;
     stageTitle.textContent = stage.title;
     stageSummary.textContent = stage.summary;
+    const activeStep = state.root.querySelector(
+      `.narrative-step[data-stage="${stageId}"]`
+    );
+    const stepStat = activeStep.querySelector(".narrative-step-stat");
+    stepStat.textContent = getStageStat(state.yearly, stageId);
     statusText.textContent =
       stage.start === stage.end
         ? `${stage.end}: ${formatNumber(totalAtEnd)} tracked objects`
@@ -413,6 +434,7 @@
   window.NarrativeModule = Object.freeze({
     ASSETS,
     STAGES,
+    getStageStat,
     buildChartOption,
     mount,
     setStage,
