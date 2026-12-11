@@ -1,0 +1,562 @@
+[
+  {
+    "year": 1957,
+    "active_satellites": 2,
+    "debris_count": 0,
+    "leo_count": 2,
+    "meo_count": 0,
+    "geo_count": 0
+  },
+  {
+    "year": 1958,
+    "active_satellites": 5,
+    "debris_count": 3,
+    "leo_count": 6,
+    "meo_count": 2,
+    "geo_count": 0
+  },
+  {
+    "year": 1959,
+    "active_satellites": 12,
+    "debris_count": 11,
+    "leo_count": 18,
+    "meo_count": 4,
+    "geo_count": 1
+  },
+  {
+    "year": 1960,
+    "active_satellites": 23,
+    "debris_count": 32,
+    "leo_count": 51,
+    "meo_count": 4,
+    "geo_count": 0
+  },
+  {
+    "year": 1961,
+    "active_satellites": 39,
+    "debris_count": 375,
+    "leo_count": 394,
+    "meo_count": 19,
+    "geo_count": 1
+  },
+  {
+    "year": 1962,
+    "active_satellites": 64,
+    "debris_count": 417,
+    "leo_count": 450,
+    "meo_count": 28,
+    "geo_count": 3
+  },
+  {
+    "year": 1963,
+    "active_satellites": 93,
+    "debris_count": 642,
+    "leo_count": 598,
+    "meo_count": 131,
+    "geo_count": 6
+  },
+  {
+    "year": 1964,
+    "active_satellites": 143,
+    "debris_count": 769,
+    "leo_count": 754,
+    "meo_count": 147,
+    "geo_count": 11
+  },
+  {
+    "year": 1965,
+    "active_satellites": 228,
+    "debris_count": 1859,
+    "leo_count": 1812,
+    "meo_count": 260,
+    "geo_count": 15
+  },
+  {
+    "year": 1966,
+    "active_satellites": 274,
+    "debris_count": 2098,
+    "leo_count": 2019,
+    "meo_count": 338,
+    "geo_count": 15
+  },
+  {
+    "year": 1967,
+    "active_satellites": 338,
+    "debris_count": 2165,
+    "leo_count": 2104,
+    "meo_count": 374,
+    "geo_count": 25
+  },
+  {
+    "year": 1968,
+    "active_satellites": 378,
+    "debris_count": 2516,
+    "leo_count": 2427,
+    "meo_count": 432,
+    "geo_count": 35
+  },
+  {
+    "year": 1969,
+    "active_satellites": 419,
+    "debris_count": 2784,
+    "leo_count": 2698,
+    "meo_count": 442,
+    "geo_count": 63
+  },
+  {
+    "year": 1970,
+    "active_satellites": 464,
+    "debris_count": 3363,
+    "leo_count": 3292,
+    "meo_count": 463,
+    "geo_count": 72
+  },
+  {
+    "year": 1971,
+    "active_satellites": 545,
+    "debris_count": 3589,
+    "leo_count": 3587,
+    "meo_count": 467,
+    "geo_count": 80
+  },
+  {
+    "year": 1972,
+    "active_satellites": 610,
+    "debris_count": 3818,
+    "leo_count": 3863,
+    "meo_count": 478,
+    "geo_count": 87
+  },
+  {
+    "year": 1973,
+    "active_satellites": 680,
+    "debris_count": 4082,
+    "leo_count": 4182,
+    "meo_count": 482,
+    "geo_count": 98
+  },
+  {
+    "year": 1974,
+    "active_satellites": 739,
+    "debris_count": 4372,
+    "leo_count": 4509,
+    "meo_count": 498,
+    "geo_count": 104
+  },
+  {
+    "year": 1975,
+    "active_satellites": 825,
+    "debris_count": 4997,
+    "leo_count": 5197,
+    "meo_count": 513,
+    "geo_count": 112
+  },
+  {
+    "year": 1976,
+    "active_satellites": 915,
+    "debris_count": 5505,
+    "leo_count": 5752,
+    "meo_count": 535,
+    "geo_count": 133
+  },
+  {
+    "year": 1977,
+    "active_satellites": 989,
+    "debris_count": 5857,
+    "leo_count": 6127,
+    "meo_count": 563,
+    "geo_count": 156
+  },
+  {
+    "year": 1978,
+    "active_satellites": 1067,
+    "debris_count": 6035,
+    "leo_count": 6332,
+    "meo_count": 592,
+    "geo_count": 178
+  },
+  {
+    "year": 1979,
+    "active_satellites": 1097,
+    "debris_count": 6243,
+    "leo_count": 6483,
+    "meo_count": 666,
+    "geo_count": 191
+  },
+  {
+    "year": 1980,
+    "active_satellites": 1134,
+    "debris_count": 6276,
+    "leo_count": 6493,
+    "meo_count": 715,
+    "geo_count": 202
+  },
+  {
+    "year": 1981,
+    "active_satellites": 1212,
+    "debris_count": 6751,
+    "leo_count": 6938,
+    "meo_count": 806,
+    "geo_count": 219
+  },
+  {
+    "year": 1982,
+    "active_satellites": 1283,
+    "debris_count": 8866,
+    "leo_count": 9067,
+    "meo_count": 842,
+    "geo_count": 240
+  },
+  {
+    "year": 1983,
+    "active_satellites": 1369,
+    "debris_count": 9166,
+    "leo_count": 9384,
+    "meo_count": 885,
+    "geo_count": 266
+  },
+  {
+    "year": 1984,
+    "active_satellites": 1474,
+    "debris_count": 9253,
+    "leo_count": 9473,
+    "meo_count": 958,
+    "geo_count": 296
+  },
+  {
+    "year": 1985,
+    "active_satellites": 1570,
+    "debris_count": 9499,
+    "leo_count": 9712,
+    "meo_count": 1034,
+    "geo_count": 323
+  },
+  {
+    "year": 1986,
+    "active_satellites": 1653,
+    "debris_count": 10246,
+    "leo_count": 10505,
+    "meo_count": 1057,
+    "geo_count": 337
+  },
+  {
+    "year": 1987,
+    "active_satellites": 1735,
+    "debris_count": 10700,
+    "leo_count": 10994,
+    "meo_count": 1090,
+    "geo_count": 351
+  },
+  {
+    "year": 1988,
+    "active_satellites": 1803,
+    "debris_count": 10524,
+    "leo_count": 10748,
+    "meo_count": 1204,
+    "geo_count": 375
+  },
+  {
+    "year": 1989,
+    "active_satellites": 1857,
+    "debris_count": 10359,
+    "leo_count": 10380,
+    "meo_count": 1430,
+    "geo_count": 406
+  },
+  {
+    "year": 1990,
+    "active_satellites": 1961,
+    "debris_count": 10396,
+    "leo_count": 10429,
+    "meo_count": 1489,
+    "geo_count": 439
+  },
+  {
+    "year": 1991,
+    "active_satellites": 2038,
+    "debris_count": 10579,
+    "leo_count": 10583,
+    "meo_count": 1565,
+    "geo_count": 469
+  },
+  {
+    "year": 1992,
+    "active_satellites": 2098,
+    "debris_count": 10914,
+    "leo_count": 10857,
+    "meo_count": 1657,
+    "geo_count": 498
+  },
+  {
+    "year": 1993,
+    "active_satellites": 2160,
+    "debris_count": 12799,
+    "leo_count": 12756,
+    "meo_count": 1683,
+    "geo_count": 520
+  },
+  {
+    "year": 1994,
+    "active_satellites": 2249,
+    "debris_count": 13832,
+    "leo_count": 13789,
+    "meo_count": 1739,
+    "geo_count": 553
+  },
+  {
+    "year": 1995,
+    "active_satellites": 2312,
+    "debris_count": 14134,
+    "leo_count": 14082,
+    "meo_count": 1777,
+    "geo_count": 587
+  },
+  {
+    "year": 1996,
+    "active_satellites": 2382,
+    "debris_count": 14072,
+    "leo_count": 14030,
+    "meo_count": 1805,
+    "geo_count": 619
+  },
+  {
+    "year": 1997,
+    "active_satellites": 2504,
+    "debris_count": 14555,
+    "leo_count": 14562,
+    "meo_count": 1841,
+    "geo_count": 656
+  },
+  {
+    "year": 1998,
+    "active_satellites": 3055,
+    "debris_count": 14521,
+    "leo_count": 15021,
+    "meo_count": 1860,
+    "geo_count": 695
+  },
+  {
+    "year": 1999,
+    "active_satellites": 3151,
+    "debris_count": 18288,
+    "leo_count": 18812,
+    "meo_count": 1907,
+    "geo_count": 720
+  },
+  {
+    "year": 2000,
+    "active_satellites": 3234,
+    "debris_count": 18532,
+    "leo_count": 19044,
+    "meo_count": 1956,
+    "geo_count": 766
+  },
+  {
+    "year": 2001,
+    "active_satellites": 3270,
+    "debris_count": 18666,
+    "leo_count": 19170,
+    "meo_count": 1977,
+    "geo_count": 789
+  },
+  {
+    "year": 2002,
+    "active_satellites": 3321,
+    "debris_count": 18501,
+    "leo_count": 18999,
+    "meo_count": 2004,
+    "geo_count": 819
+  },
+  {
+    "year": 2003,
+    "active_satellites": 3385,
+    "debris_count": 18376,
+    "leo_count": 18893,
+    "meo_count": 2023,
+    "geo_count": 845
+  },
+  {
+    "year": 2004,
+    "active_satellites": 3437,
+    "debris_count": 18340,
+    "leo_count": 18860,
+    "meo_count": 2052,
+    "geo_count": 865
+  },
+  {
+    "year": 2005,
+    "active_satellites": 3487,
+    "debris_count": 18271,
+    "leo_count": 18786,
+    "meo_count": 2086,
+    "geo_count": 886
+  },
+  {
+    "year": 2006,
+    "active_satellites": 3557,
+    "debris_count": 19090,
+    "leo_count": 19515,
+    "meo_count": 2219,
+    "geo_count": 913
+  },
+  {
+    "year": 2007,
+    "active_satellites": 3643,
+    "debris_count": 19165,
+    "leo_count": 19556,
+    "meo_count": 2312,
+    "geo_count": 940
+  },
+  {
+    "year": 2008,
+    "active_satellites": 3724,
+    "debris_count": 18754,
+    "leo_count": 18999,
+    "meo_count": 2509,
+    "geo_count": 970
+  },
+  {
+    "year": 2009,
+    "active_satellites": 3822,
+    "debris_count": 18737,
+    "leo_count": 18999,
+    "meo_count": 2557,
+    "geo_count": 1003
+  },
+  {
+    "year": 2010,
+    "active_satellites": 3906,
+    "debris_count": 18682,
+    "leo_count": 18798,
+    "meo_count": 2757,
+    "geo_count": 1033
+  },
+  {
+    "year": 2011,
+    "active_satellites": 3994,
+    "debris_count": 18755,
+    "leo_count": 18723,
+    "meo_count": 2961,
+    "geo_count": 1065
+  },
+  {
+    "year": 2012,
+    "active_satellites": 4083,
+    "debris_count": 18664,
+    "leo_count": 18579,
+    "meo_count": 3066,
+    "geo_count": 1102
+  },
+  {
+    "year": 2013,
+    "active_satellites": 4247,
+    "debris_count": 18476,
+    "leo_count": 18491,
+    "meo_count": 3102,
+    "geo_count": 1130
+  },
+  {
+    "year": 2014,
+    "active_satellites": 4351,
+    "debris_count": 18232,
+    "leo_count": 18150,
+    "meo_count": 3265,
+    "geo_count": 1168
+  },
+  {
+    "year": 2015,
+    "active_satellites": 4447,
+    "debris_count": 17991,
+    "leo_count": 17903,
+    "meo_count": 3324,
+    "geo_count": 1211
+  },
+  {
+    "year": 2016,
+    "active_satellites": 4554,
+    "debris_count": 17970,
+    "leo_count": 17866,
+    "meo_count": 3397,
+    "geo_count": 1261
+  },
+  {
+    "year": 2017,
+    "active_satellites": 4888,
+    "debris_count": 17955,
+    "leo_count": 18107,
+    "meo_count": 3439,
+    "geo_count": 1297
+  },
+  {
+    "year": 2018,
+    "active_satellites": 5188,
+    "debris_count": 18367,
+    "leo_count": 18507,
+    "meo_count": 3716,
+    "geo_count": 1332
+  },
+  {
+    "year": 2019,
+    "active_satellites": 5559,
+    "debris_count": 18447,
+    "leo_count": 18883,
+    "meo_count": 3765,
+    "geo_count": 1358
+  },
+  {
+    "year": 2020,
+    "active_satellites": 6679,
+    "debris_count": 18333,
+    "leo_count": 19842,
+    "meo_count": 3789,
+    "geo_count": 1381
+  },
+  {
+    "year": 2021,
+    "active_satellites": 8292,
+    "debris_count": 18180,
+    "leo_count": 21258,
+    "meo_count": 3805,
+    "geo_count": 1409
+  },
+  {
+    "year": 2022,
+    "active_satellites": 10324,
+    "debris_count": 17187,
+    "leo_count": 22222,
+    "meo_count": 3835,
+    "geo_count": 1454
+  },
+  {
+    "year": 2023,
+    "active_satellites": 12525,
+    "debris_count": 16047,
+    "leo_count": 23209,
+    "meo_count": 3873,
+    "geo_count": 1490
+  },
+  {
+    "year": 2024,
+    "active_satellites": 14243,
+    "debris_count": 15780,
+    "leo_count": 24590,
+    "meo_count": 3911,
+    "geo_count": 1522
+  },
+  {
+    "year": 2025,
+    "active_satellites": 17627,
+    "debris_count": 15158,
+    "leo_count": 27317,
+    "meo_count": 3906,
+    "geo_count": 1562
+  },
+  {
+    "year": 2026,
+    "active_satellites": 20721,
+    "debris_count": 14983,
+    "leo_count": 30191,
+    "meo_count": 3934,
+    "geo_count": 1579
+  }
+]
