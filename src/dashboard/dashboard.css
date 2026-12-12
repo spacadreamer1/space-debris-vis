@@ -236,6 +236,13 @@
   height: clamp(23rem, 38vw, 33rem);
 }
 
+.dashboard-scatter-split {
+  display: grid;
+  grid-template-columns: minmax(0, 3.1fr) minmax(11rem, 1fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
 .dashboard-fallback,
 .dashboard-error {
   display: grid;
@@ -346,6 +353,14 @@
 
   .dashboard-card-scatter {
     grid-column: auto;
+  }
+
+  .dashboard-scatter-split {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-chart-hist {
+    height: 16rem;
   }
 
   .dashboard-details {

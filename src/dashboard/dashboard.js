@@ -27,7 +27,7 @@
     filtered: [],
     brushed: [],
     selectedIds: new Set(),
-    charts: { scatter: null, orbit: null, country: null },
+    charts: { scatter: null, hist: null, orbit: null, country: null },
     hasWebGL: true,
     range: [100, 2000],
     category: "all",
@@ -326,13 +326,6 @@
       }
     }
 
-    const bins = buildAltitudeBins(
-      state.filtered,
-      state.range[0],
-      state.range[1],
-      24
-    );
-
     chart.setOption(
       {
         animationDuration: 300,
@@ -344,28 +337,13 @@
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: [
-          { top: 48, left: 68, right: "26%", bottom: 48 },
-          { top: 48, left: "77%", right: 20, bottom: 48 },
-        ],
+        grid: { top: 48, left: 68, right: 18, bottom: 48 },
         tooltip: {
           trigger: "item",
           backgroundColor: "rgba(11, 14, 20, 0.94)",
           borderColor: "rgba(230, 236, 248, 0.16)",
           textStyle: { color: "#e6ecf8" },
           formatter(params) {
-            if (params.seriesType === "bar") {
-              const bin = bins[params.dataIndex];
-              if (!bin) {
-                return "";
-              }
-              return [
-                `<strong>Altitude shell: ${escapeHtml(bin.label)}</strong>`,
-                `Debris &amp; defunct: ${formatNumber(bin.debris)}`,
-                `Active satellites: ${formatNumber(bin.active)}`,
-                `<span style="color:#9aa8bf">Total in shell: ${formatNumber(bin.debris + bin.active)}</span>`,
-              ].join("<br>");
-            }
             const obj = params.data && params.data.obj;
             if (!obj) {
               return "";
@@ -401,64 +379,34 @@
             borderColor: "rgba(54, 207, 201, 0.7)",
           },
         },
-        xAxis: [
-          {
-            gridIndex: 0,
-            type: "value",
-            name: "Inclination (°)",
-            nameLocation: "middle",
-            nameGap: 30,
-            min: 0,
-            max: 150,
-            axisLabel: { color: "#9aa8bf" },
-            nameTextStyle: { color: "#9aa8bf" },
-            axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
-            splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
-          },
-          {
-            gridIndex: 1,
-            type: "value",
-            name: "Shell count",
-            nameLocation: "middle",
-            nameGap: 30,
-            min: 0,
-            splitNumber: 3,
-            axisLabel: { color: "#9aa8bf", fontSize: 10 },
-            nameTextStyle: { color: "#9aa8bf", fontSize: 11 },
-            axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
-            splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
-          },
-        ],
-        yAxis: [
-          {
-            gridIndex: 0,
-            type: "value",
-            name: "Altitude (km)",
-            nameLocation: "middle",
-            nameGap: 48,
-            min: state.range[0],
-            max: state.range[1],
-            nameTextStyle: { color: "#9aa8bf" },
-            axisLabel: { color: "#9aa8bf", formatter: formatAltitudeTick },
-            axisLine: { show: false },
-            splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
-          },
-          {
-            gridIndex: 1,
-            type: "category",
-            data: bins.map((bin) => bin.label),
-            axisLabel: { show: false },
-            axisTick: { show: false },
-            axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.14)" } },
-            splitLine: { show: false },
-          },
-        ],
+        xAxis: {
+          type: "value",
+          name: "Inclination (°)",
+          nameLocation: "middle",
+          nameGap: 30,
+          min: 0,
+          max: 150,
+          axisLabel: { color: "#9aa8bf" },
+          nameTextStyle: { color: "#9aa8bf" },
+          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+        },
+        yAxis: {
+          type: "value",
+          name: "Altitude (km)",
+          nameLocation: "middle",
+          nameGap: 48,
+          min: state.range[0],
+          max: state.range[1],
+          nameTextStyle: { color: "#9aa8bf" },
+          axisLabel: { color: "#9aa8bf", formatter: formatAltitudeTick },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+        },
         series: [
           {
             name: "Debris & defunct",
             type: "scatter",
-            xAxisIndex: 0,
-            yAxisIndex: 0,
             symbolSize: 6,
             large: true,
             largeThreshold: 2000,
@@ -472,8 +420,6 @@
           {
             name: "Active satellites",
             type: "scatter",
-            xAxisIndex: 0,
-            yAxisIndex: 0,
             symbolSize: 6,
             large: true,
             largeThreshold: 2000,
@@ -482,29 +428,6 @@
             emphasis: {
               scale: 1.8,
               itemStyle: { borderColor: "#e6ecf8", borderWidth: 1.2 },
-            },
-          },
-          {
-            name: "Debris & defunct",
-            type: "bar",
-            xAxisIndex: 1,
-            yAxisIndex: 1,
-            stack: "density",
-            barCategoryGap: "10%",
-            data: bins.map((bin) => bin.debris),
-            itemStyle: { color: "rgba(255, 120, 117, 0.78)" },
-          },
-          {
-            name: "Active satellites",
-            type: "bar",
-            xAxisIndex: 1,
-            yAxisIndex: 1,
-            stack: "density",
-            barCategoryGap: "10%",
-            data: bins.map((bin) => bin.active),
-            itemStyle: {
-              color: "rgba(54, 207, 201, 0.78)",
-              borderRadius: [0, 3, 3, 0],
             },
           },
         ],
@@ -518,6 +441,100 @@
         "aria-label",
         `Scatter plot of orbital altitude and inclination with ${formatNumber(state.filtered.length)} objects`
       );
+  }
+
+  function renderAltitudeHist() {
+    const chart = state.charts.hist;
+    if (!chart) {
+      return;
+    }
+
+    const bins = buildAltitudeBins(
+      state.brushed,
+      state.range[0],
+      state.range[1],
+      24
+    );
+
+    const series = [];
+    if (state.category !== "active") {
+      series.push({
+        name: "Debris & defunct",
+        type: "bar",
+        stack: "density",
+        barCategoryGap: "10%",
+        data: bins.map((bin) => bin.debris),
+        itemStyle: {
+          color: "rgba(255, 120, 117, 0.82)",
+          borderRadius: state.category === "debris" ? [0, 3, 3, 0] : 0,
+        },
+      });
+    }
+    if (state.category !== "debris") {
+      series.push({
+        name: "Active satellites",
+        type: "bar",
+        stack: "density",
+        barCategoryGap: "10%",
+        data: bins.map((bin) => bin.active),
+        itemStyle: {
+          color: "rgba(54, 207, 201, 0.82)",
+          borderRadius: [0, 3, 3, 0],
+        },
+      });
+    }
+
+    chart.setOption(
+      {
+        animationDuration: 220,
+        grid: { top: 48, left: 10, right: 18, bottom: 48 },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: "rgba(11, 14, 20, 0.94)",
+          borderColor: "rgba(230, 236, 248, 0.16)",
+          textStyle: { color: "#e6ecf8" },
+          formatter(params) {
+            if (!params || !params.length) {
+              return "";
+            }
+            const bin = bins[params[0].dataIndex];
+            if (!bin) {
+              return "";
+            }
+            const rows = params
+              .map(
+                (p) =>
+                  `${p.marker}${p.seriesName}: ${formatNumber(p.value)}`
+              )
+              .join("<br>");
+            return `<strong>${escapeHtml(bin.label)}</strong><br>${rows}<br><span style="color:#9aa8bf">Total: ${formatNumber(bin.debris + bin.active)}</span>`;
+          },
+        },
+        xAxis: {
+          type: "value",
+          name: "Shell count",
+          nameLocation: "middle",
+          nameGap: 30,
+          min: 0,
+          splitNumber: 3,
+          axisLabel: { color: "#9aa8bf", fontSize: 10 },
+          nameTextStyle: { color: "#9aa8bf", fontSize: 11 },
+          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+        },
+        yAxis: {
+          type: "category",
+          data: bins.map((bin) => bin.label),
+          axisLabel: { show: false },
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.16)" } },
+          splitLine: { show: false },
+        },
+        series,
+      },
+      true
+    );
   }
 
   function renderOrbit() {
@@ -667,6 +684,7 @@
             symbolSize: 4.5,
             data: selectedDebris,
             itemStyle: { color: "#ff7875", opacity: 0.85 },
+            emphasis: { label: { show: false } },
           },
           {
             name: "Active satellites",
@@ -674,6 +692,7 @@
             symbolSize: 4.5,
             data: selectedActive,
             itemStyle: { color: "#36cfc9", opacity: 0.85 },
+            emphasis: { label: { show: false } },
           },
         ],
       },
@@ -779,6 +798,7 @@
     if (includeScatter) {
       renderScatter();
     }
+    renderAltitudeHist();
     renderOrbit();
     renderCountry();
   }
@@ -1007,6 +1027,9 @@
     state.charts.scatter = window.echarts.init(
       root.querySelector("#dashboard-scatter")
     );
+    state.charts.hist = window.echarts.init(
+      root.querySelector("#dashboard-altitude-hist")
+    );
     state.charts.country = window.echarts.init(
       root.querySelector("#dashboard-country")
     );
@@ -1045,7 +1068,7 @@
         chart.dispose();
       }
     });
-    state.charts = { scatter: null, orbit: null, country: null };
+    state.charts = { scatter: null, hist: null, orbit: null, country: null };
     state.mounted = false;
   }
 

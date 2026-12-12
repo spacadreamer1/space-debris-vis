@@ -58,15 +58,23 @@
       <div class="dashboard-card-heading">
         <div>
           <h3>View 1 · Orbital Altitude vs. Inclination &amp; Shell Density</h3>
-          <p>Drag-brush the scatter plot to cross-filter Views 2 &amp; 3; right histogram reveals exact altitude shell peaks without overplotting.</p>
+          <p>Drag-brush the scatter plot to cross-filter all views; hover any row on the right histogram to inspect exact shell counts.</p>
         </div>
       </div>
-      <div
-        class="dashboard-chart"
-        id="dashboard-scatter"
-        role="img"
-        aria-label="Scatter plot of orbital altitude and inclination with marginal altitude density histogram"
-      ></div>
+      <div class="dashboard-scatter-split">
+        <div
+          class="dashboard-chart"
+          id="dashboard-scatter"
+          role="img"
+          aria-label="Scatter plot of orbital altitude and inclination"
+        ></div>
+        <div
+          class="dashboard-chart dashboard-chart-hist"
+          id="dashboard-altitude-hist"
+          role="img"
+          aria-label="Horizontal altitude shell density histogram"
+        ></div>
+      </div>
     </article>
 
     <article class="dashboard-card dashboard-card-orbit">
