@@ -415,57 +415,151 @@
 }
 
 @media (max-width: 900px) {
+  .narrative-hero {
+    min-height: auto;
+    padding-block: 2.25rem 2.5rem;
+  }
+
   .narrative-orbit-emblem {
-    opacity: 0.22;
+    opacity: 0.18;
     right: -4rem;
+    width: 18rem;
   }
 
   .narrative-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 1.5rem;
   }
 
   .narrative-scrolly {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
   .narrative-graphic {
-    top: 3.5rem;
-    height: 54vh;
-    min-height: 26rem;
+    top: 3.35rem;
+    height: 50vh;
+    min-height: 22rem;
+    max-height: 28rem;
     border-radius: 1rem;
+    z-index: 4;
   }
 
   .narrative-steps {
-    padding-block: 1.5rem 14vh;
+    padding-block: 1rem 6vh;
+    z-index: 2;
   }
 
   .narrative-step {
-    min-height: 62vh;
+    min-height: 54vh;
+    padding-top: 1rem;
   }
 
   .narrative-step-card {
-    top: 58vh;
+    position: relative;
+    top: auto;
+    opacity: 0.78;
+    transform: none;
   }
 }
 
 @media (max-width: 600px) {
+  .narrative-heading {
+    font-size: clamp(2.15rem, 10vw, 2.8rem);
+    max-width: 11ch;
+  }
+
+  .narrative-lede {
+    font-size: 0.95rem;
+    margin-block: 1rem 0;
+  }
+
+  .narrative-kpi {
+    padding: 0.72rem 0.8rem;
+  }
+
+  .narrative-kpi-value {
+    font-size: 1rem;
+  }
+
+  .narrative-kpi-label {
+    font-size: 0.68rem;
+  }
+
+  .narrative-scroll-cue {
+    margin-top: 1.5rem;
+    font-size: 0.66rem;
+  }
+
+  .narrative-scroll-label {
+    white-space: normal;
+  }
+
   .narrative-graphic {
-    height: 44vh;
-    min-height: 22rem;
-    padding: 0.9rem;
-    background: var(--bg-panel-solid);
+    top: 3.1rem;
+    height: 41vh;
+    min-height: 19.5rem;
+    max-height: 23.5rem;
+    padding: 0.75rem 0.85rem;
+    background: rgba(13, 18, 29, 0.97);
   }
 
   .narrative-graphic-header {
-    min-height: 6rem;
+    min-height: auto;
+  }
+
+  .narrative-stage-title {
+    font-size: 1.02rem;
+    margin-block: 0.3rem 0.1rem;
+  }
+
+  .narrative-stage-summary {
+    display: none;
+  }
+
+  .narrative-mode-btn {
+    padding: 0.22rem 0.48rem;
+    font-size: 0.64rem;
   }
 
   .narrative-chart {
-    min-height: 9rem;
+    min-height: 11.5rem;
+  }
+
+  .narrative-legend {
+    padding-block: 0.35rem;
+    gap: 0.4rem 0.85rem;
+    font-size: 0.68rem;
+  }
+
+  .narrative-status {
+    padding-top: 0.45rem;
+  }
+
+  .narrative-status-text {
+    font-size: 0.68rem;
+  }
+
+  .narrative-steps {
+    padding-block: 2rem 18vh;
+  }
+
+  .narrative-step {
+    min-height: 52vh;
+    align-items: center;
   }
 
   .narrative-step-card {
-    top: max(50vh, 24rem);
+    padding: 1.1rem 1.15rem;
+  }
+
+  .narrative-step-title {
+    font-size: 1.18rem;
+  }
+
+  .narrative-step-copy {
+    font-size: 0.86rem;
   }
 }
 

@@ -483,18 +483,47 @@
   .dashboard-header {
     align-items: flex-start;
     flex-direction: column;
+    gap: 1rem;
   }
 
   .dashboard-summary {
+    width: 100%;
     text-align: left;
+    padding: 0.85rem 1rem;
+  }
+
+  .dashboard-toolbar-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .dashboard-preset {
+    text-align: center;
+    padding: 0.42rem 0.5rem;
+  }
+
+  .dashboard-actions {
+    justify-content: space-between;
   }
 
   .dashboard-sliders {
     grid-template-columns: 1fr;
+    gap: 0.85rem;
   }
 
   .dashboard-grid {
     grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .dashboard-card {
+    padding: 0.95rem 1rem;
   }
 
   .dashboard-card-scatter {
@@ -503,14 +532,32 @@
 
   .dashboard-scatter-split {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
   }
 
-  .dashboard-chart-hist {
-    height: 16rem;
+  .dashboard-card-scatter .dashboard-chart {
+    height: 19rem;
+    min-height: 17rem;
+  }
+
+  .dashboard-card-scatter .dashboard-chart-hist {
+    height: 15.5rem;
+    min-height: 14rem;
+  }
+
+  .dashboard-chart {
+    height: 19rem;
+    min-height: 17rem;
+  }
+
+  .dashboard-chart-orbit {
+    height: 19rem;
+    min-height: 17rem;
   }
 
   .dashboard-card-heading {
     flex-direction: column;
+    gap: 0.65rem;
   }
 
   .dashboard-details {

@@ -58,31 +58,43 @@
     }).format(value);
   }
 
+  function isCompactViewport() {
+    return typeof window.innerWidth === "number" && window.innerWidth <= 600;
+  }
+
   function buildEventCallout(stageEvents) {
     const major = stageEvents.filter((event) => Number(event.debris_generated) > 0);
     if (!major.length) {
       return [];
     }
 
+    const compact = isCompactViewport();
     const lines = major.map((event) => {
-      const shortLabel = event.title.replace(/^\d{4}\s+/, "");
+      const shortLabel = compact
+        ? event.id.includes("fengyun")
+          ? "ASAT"
+          : "Collision"
+        : event.title.replace(/^\d{4}\s+/, "");
       return `${event.year} ${shortLabel}: +${formatCompactNumber(event.debris_generated)}`;
     });
 
-    const boxHeight = 18 + lines.length * 18;
+    const lineHeight = compact ? 15 : 18;
+    const boxHeight = (compact ? 14 : 18) + lines.length * lineHeight;
     const maxLineLength = Math.max(...lines.map((line) => line.length));
-    const boxWidth = Math.max(210, Math.min(320, maxLineLength * 6.8 + 24));
+    const boxWidth = compact
+      ? Math.max(138, Math.min(186, maxLineLength * 6.4 + 18))
+      : Math.max(210, Math.min(320, maxLineLength * 6.8 + 24));
 
     return [
       {
         type: "group",
-        left: 72,
-        top: 50,
+        left: compact ? 48 : 72,
+        top: compact ? 36 : 50,
         z: 20,
         children: [
           {
             type: "rect",
-            shape: { width: boxWidth, height: boxHeight, r: 8 },
+            shape: { width: boxWidth, height: boxHeight, r: 7 },
             style: {
               fill: "rgba(11, 14, 20, 0.88)",
               stroke: "rgba(255, 120, 117, 0.42)",
@@ -91,13 +103,15 @@
           },
           {
             type: "text",
-            left: 12,
-            top: 10,
+            left: compact ? 9 : 12,
+            top: compact ? 7 : 10,
             style: {
               text: lines.join("\n"),
               fill: "#ffb3b1",
-              font: "600 11px Inter, sans-serif",
-              lineHeight: 18,
+              font: compact
+                ? "600 10px Inter, sans-serif"
+                : "600 11px Inter, sans-serif",
+              lineHeight,
             },
           },
         ],
@@ -241,16 +255,17 @@
 
     const series = buildSeriesForMode(visible, mode, markAreaData, markLineData);
 
+    const compact = isCompactViewport();
     return {
       animation: true,
       animationDuration: 650,
       animationEasing: "cubicOut",
       color: mode === "orbit" ? ["#36cfc9", "#69b1ff", "#ffd666"] : ["#ff7875", "#36cfc9"],
       grid: {
-        top: 40,
-        right: 44,
-        bottom: 44,
-        left: 60,
+        top: compact ? 38 : 40,
+        right: compact ? 42 : 44,
+        bottom: compact ? 28 : 44,
+        left: compact ? 44 : 60,
         containLabel: false,
       },
       graphic: buildEventCallout(stageEvents),
@@ -295,9 +310,14 @@
         type: "value",
         min: 0,
         name: "Tracked objects",
-        nameTextStyle: { color: "#9aa8bf", padding: [0, 0, 8, 0] },
+        nameTextStyle: {
+          color: "#9aa8bf",
+          fontSize: compact ? 10 : 12,
+          padding: compact ? [0, 0, 4, 18] : [0, 0, 8, 0],
+        },
         axisLabel: {
           color: "#9aa8bf",
+          fontSize: compact ? 10 : 12,
           formatter: formatCompactNumber,
         },
         axisLine: { show: false },
@@ -461,11 +481,15 @@
   }
 
   function setupScrollama() {
+    const mobileOffset =
+      typeof window.innerWidth === "number" && window.innerWidth <= 900
+        ? 0.72
+        : 0.55;
     state.scroller = window
       .scrollama()
       .setup({
         step: ".narrative-step",
-        offset: 0.55,
+        offset: mobileOffset,
         progress: false,
       })
       .onStepEnter(({ element }) => setStage(element.dataset.stage));
@@ -475,6 +499,7 @@
     window.cancelAnimationFrame(state.resizeFrame);
     state.resizeFrame = window.requestAnimationFrame(() => {
       if (state.chart) {
+        setStage(state.stageId);
         state.chart.resize();
       }
       if (state.scroller) {

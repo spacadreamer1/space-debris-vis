@@ -157,6 +157,9 @@
       const lo = minAlt + idx * step;
       const hi = lo + step;
       return {
+        lo,
+        hi,
+        shortLabel: formatAltitudeTick(lo),
         label: `${formatNumber(Math.round(lo))}–${formatNumber(Math.round(hi))} km`,
         debris: 0,
         active: 0,
@@ -332,18 +335,24 @@
       }
     }
 
+    const compact = window.innerWidth <= 600;
     chart.setOption(
       {
         animationDuration: 300,
         legend: {
-          top: 6,
+          top: 4,
           left: 0,
           data: ["Debris & defunct", "Active satellites"],
-          textStyle: { color: "#c3cde0", fontSize: 12 },
+          textStyle: { color: "#c3cde0", fontSize: compact ? 11 : 12 },
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: { top: 48, left: 68, right: 18, bottom: 48 },
+        grid: {
+          top: compact ? 42 : 48,
+          left: compact ? 52 : 68,
+          right: compact ? 12 : 18,
+          bottom: compact ? 42 : 48,
+        },
         tooltip: {
           trigger: "item",
           backgroundColor: "rgba(11, 14, 20, 0.94)",
@@ -398,11 +407,15 @@
           type: "value",
           name: "Altitude (km)",
           nameLocation: "middle",
-          nameGap: 48,
+          nameGap: compact ? 36 : 48,
           min: state.range[0],
           max: state.range[1],
-          nameTextStyle: { color: "#9aa8bf" },
-          axisLabel: { color: "#9aa8bf", formatter: formatAltitudeTick },
+          nameTextStyle: { color: "#9aa8bf", fontSize: compact ? 11 : 12 },
+          axisLabel: {
+            color: "#9aa8bf",
+            fontSize: compact ? 10 : 12,
+            formatter: formatAltitudeTick,
+          },
           axisLine: { show: false },
           splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
         },
@@ -487,10 +500,16 @@
       });
     }
 
+    const stackedHist = window.innerWidth <= 928;
     chart.setOption(
       {
         animationDuration: 220,
-        grid: { top: 48, left: 10, right: 18, bottom: 48 },
+        grid: {
+          top: stackedHist ? 14 : 48,
+          left: stackedHist ? 46 : 10,
+          right: 16,
+          bottom: stackedHist ? 38 : 48,
+        },
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
@@ -518,7 +537,7 @@
           type: "value",
           name: "Shell count",
           nameLocation: "middle",
-          nameGap: 30,
+          nameGap: stackedHist ? 24 : 30,
           min: 0,
           splitNumber: 3,
           axisLabel: { color: "#9aa8bf", fontSize: 10 },
@@ -528,8 +547,18 @@
         },
         yAxis: {
           type: "category",
-          data: bins.map((bin) => bin.label),
-          axisLabel: { show: false },
+          data: bins.map((bin) => bin.shortLabel),
+          axisLabel: stackedHist
+            ? {
+                show: true,
+                color: "#9aa8bf",
+                fontSize: 10,
+                interval: (index) =>
+                  index === 0 ||
+                  index === bins.length - 1 ||
+                  index % 4 === 0,
+              }
+            : { show: false },
           axisTick: { show: false },
           axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.16)" } },
           splitLine: { show: false },
@@ -1033,6 +1062,10 @@
           chart.resize();
         }
       });
+      if (state.mounted) {
+        renderScatter();
+        renderAltitudeHist();
+      }
     });
   }
 
