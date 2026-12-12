@@ -21,7 +21,7 @@
     "title": "2009 Iridium-Kosmos Collision",
     "debris_generated": 2000,
     "altitude_km": 789,
-    "description": "The first major hypervelocity collision between two intact satellites created a new debris field."
+    "description": "First major hypervelocity collision between two intact satellites (Iridium 33 and Kosmos 2251)."
   },
   {
     "id": "event_2019_megaconstellations",
@@ -29,6 +29,6 @@
     "title": "Mega-Constellations Accelerate",
     "debris_generated": 0,
     "altitude_km": 550,
-    "description": "Large commercial constellations began rapidly increasing the number of active objects in LEO."
+    "description": "Large commercial constellations began rapidly increasing the number of active satellites in LEO."
   }
 ]

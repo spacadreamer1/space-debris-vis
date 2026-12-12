@@ -44,73 +44,70 @@ test("exposes the three narrative stages through window.NarrativeModule", () => 
 test("uses the published Scrollama browser bundle", () => {
   const narrative = loadNarrativeModule();
 
-  assert.match(
-    narrative.ASSETS.scrollama,
-    /\/build\/scrollama\.min\.js$/
-  );
+  assert.match(narrative.ASSETS.scrollama, /\/build\/scrollama\.min\.js$/);
 });
 
-test("formats stage statistics from the processed yearly data", () => {
+test("formats collision stage statistics from pre-ASAT baseline (2006) to 2009", () => {
   const narrative = loadNarrativeModule();
   const yearly = [
     {
-      year: 2007,
-      active_satellites: 3643,
-      debris_count: 19165,
-      leo_count: 19556,
-      meo_count: 2312,
-      geo_count: 940,
+      year: 2006,
+      active_satellites: 2292,
+      debris_count: 12462,
+      leo_count: 11622,
+      meo_count: 1990,
+      geo_count: 1142,
     },
     {
       year: 2009,
-      active_satellites: 3822,
-      debris_count: 18737,
-      leo_count: 18999,
-      meo_count: 2557,
-      geo_count: 1003,
+      active_satellites: 2451,
+      debris_count: 18100,
+      leo_count: 16991,
+      meo_count: 2319,
+      geo_count: 1241,
     },
   ];
 
   assert.equal(
     narrative.getStageStat(yearly, "collision"),
-    "22,808 → 22,559 tracked objects"
+    "2006–2009: 14,754 → 20,551 tracked objects"
   );
 });
 
-test("builds a zero-baseline stacked chart and highlights collision years", () => {
+test("builds a zero-baseline stacked chart with string category axis markers", () => {
   const narrative = loadNarrativeModule();
   const yearly = [
     {
       year: 1957,
       active_satellites: 2,
-      debris_count: 5,
-      leo_count: 7,
+      debris_count: 0,
+      leo_count: 2,
       meo_count: 0,
       geo_count: 0,
     },
     {
       year: 2007,
-      active_satellites: 3100,
-      debris_count: 10300,
-      leo_count: 10533,
-      meo_count: 1259,
-      geo_count: 1608,
+      active_satellites: 2337,
+      debris_count: 16099,
+      leo_count: 15184,
+      meo_count: 2083,
+      geo_count: 1169,
     },
     {
       year: 2009,
-      active_satellites: 3300,
-      debris_count: 12600,
-      leo_count: 12434,
-      meo_count: 1558,
-      geo_count: 1908,
+      active_satellites: 2451,
+      debris_count: 18100,
+      leo_count: 16991,
+      meo_count: 2319,
+      geo_count: 1241,
     },
     {
       year: 2026,
-      active_satellites: 12800,
-      debris_count: 30100,
-      leo_count: 39468,
-      meo_count: 1287,
-      geo_count: 2145,
+      active_satellites: 19061,
+      debris_count: 16323,
+      leo_count: 29882,
+      meo_count: 3598,
+      geo_count: 1904,
     },
   ];
   const events = [
@@ -138,7 +135,7 @@ test("builds a zero-baseline stacked chart and highlights collision years", () =
   assert.equal(
     JSON.stringify(option.series.map(({ name, stack }) => [name, stack])),
     JSON.stringify([
-      ["Debris", "objects"],
+      ["Debris & defunct", "objects"],
       ["Active satellites", "objects"],
     ])
   );
@@ -146,17 +143,17 @@ test("builds a zero-baseline stacked chart and highlights collision years", () =
     JSON.stringify(
       option.series[0].markArea.data[0].map(({ xAxis }) => xAxis)
     ),
-    JSON.stringify([2007, 2009])
+    JSON.stringify(["2007", "2009"])
   );
   assert.equal(
     JSON.stringify(option.series[0].markLine.data.map(({ xAxis }) => xAxis)),
-    JSON.stringify([2007, 2009])
+    JSON.stringify(["2007", "2009"])
   );
   assert.equal(
     JSON.stringify(option.xAxis.data),
-    JSON.stringify([1957, 2007, 2009])
+    JSON.stringify(["1957", "2007", "2009"])
   );
   const callouts = JSON.stringify(option.graphic);
-  assert.match(callouts, /2007 ASAT/);
-  assert.match(callouts, /2009 collision/);
+  assert.match(callouts, /Anti-Satellite Missile Test/);
+  assert.match(callouts, /Iridium-Kosmos Collision/);
 });

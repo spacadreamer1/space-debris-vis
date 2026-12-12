@@ -5,25 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta
     name="description"
-    content="An interactive visualization of space debris and its orbital environment."
+    content="Crowded Low Earth Orbit: an interactive scrollytelling narrative and multi-view dashboard exploring space debris and orbital safety since 1957."
   >
-  <title>Space Debris Visualization</title>
+  <title>Crowded Low Earth Orbit: Space Debris and Orbital Safety</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+  >
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="src/narrative/narrative.css">
+  <link rel="stylesheet" href="src/dashboard/dashboard.css">
 </head>
 <body>
   <main id="app">
     <section id="narrative" aria-labelledby="narrative-title">
-      <h1 id="narrative-title" class="visually-hidden">Space Debris Visualization</h1>
+      <h1 id="narrative-title" class="visually-hidden">
+        Crowded Low Earth Orbit: Space Debris and Orbital Safety
+      </h1>
       <p>Loading the orbital safety briefing…</p>
     </section>
 
     <section id="dashboard" aria-labelledby="dashboard-title">
-      <h2 id="dashboard-title" class="visually-hidden">Interactive Dashboard</h2>
+      <h2 id="dashboard-title" class="visually-hidden">Interactive Orbital Explorer</h2>
       <p>Loading the exploration panel…</p>
     </section>
   </main>
 
+  <script src="src/shared/dependencies.js"></script>
   <script src="src/narrative/narrative.js"></script>
   <script src="src/dashboard/dashboard.js"></script>
 </body>

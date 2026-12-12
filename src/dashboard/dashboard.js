@@ -1,23 +1,920 @@
 (function (window, document) {
   "use strict";
-  const ASSETS=Object.freeze({markup:"src/dashboard/dashboard.html",styles:"src/dashboard/dashboard.css",data:"data/satcat.csv",echarts:"https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js",echartsGl:"https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"});
-  const state={root:null,mounted:false,objects:[],visible:[],visibleIndices:new Set(),charts:[],range:[0,2000],previousFocus:null};
-  const number=v=>new Intl.NumberFormat("en-US").format(v); const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  function parseCSV(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i+=1){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i+=1}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=""}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i+=1;row.push(cell);if(row.some(Boolean))rows.push(row);row=[];cell=""}else cell+=c}if(cell||row.length){row.push(cell);rows.push(row)}const headers=rows.shift()||[];return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,values[i]||""])))}
-  function normalize(rows){return rows.map((row,index)=>{const ap=Number(row.APOGEE),pe=Number(row.PERIGEE),inc=Number(row.INCLINATION),alt=Number.isFinite(ap)&&Number.isFinite(pe)?(ap+pe)/2:ap;return {...row,index,altitude:Number.isFinite(alt)?alt:0,inclination:Number.isFinite(inc)?inc:0,owner:row.OWNER||"Unknown",objectId:row.OBJECT_ID||row.NORAD_CAT_ID||`object-${index}`,velocity:Number.isFinite(alt)?Math.sqrt(398600.4418/(6371+Math.max(alt,0))):0}}).filter(r=>r.altitude>=0)}
-  function loadScript(src,name){if(window[name])return Promise.resolve();return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error(`Unable to load ${src}`));document.head.appendChild(s)})}
-  function loadStylesheet(href){if([...document.querySelectorAll("link")].some(l=>l.href.endsWith(href)))return;const l=document.createElement("link");l.rel="stylesheet";l.href=href;document.head.appendChild(l)}
-  async function fetchText(url){const r=await window.fetch(url);if(!r.ok)throw new Error(`Unable to load ${url}`);return r.text()}
-  function renderScatter(){const c=state.charts[0];c.setOption({animationDuration:400,grid:{top:22,right:24,bottom:46,left:58},tooltip:{trigger:"item",formatter:p=>`${esc(p.data[2].OBJECT_NAME)}<br>Altitude: ${number(Math.round(p.value[1]))} km`},xAxis:{name:"Inclination (°)",nameLocation:"middle",nameGap:30,min:0,max:180,axisLabel:{color:"#9aa8bf"},nameTextStyle:{color:"#9aa8bf"},splitLine:{lineStyle:{color:"rgba(230,236,248,.08)"}}},yAxis:{name:"Altitude (km)",nameTextStyle:{color:"#9aa8bf"},axisLabel:{color:"#9aa8bf",formatter:v=>`${Math.round(v/1000)}k`},splitLine:{lineStyle:{color:"rgba(230,236,248,.08)"}}},brush:{toolbox:["rect","clear"],xAxisIndex:"all",brushLink:"all",outOfBrush:{colorAlpha:.12}},toolbox:{feature:{brush:{type:["rect","clear"]}},iconStyle:{borderColor:"#36cfc9"}},series:[{type:"scatter",symbolSize:7,data:state.visible.map(r=>[r.inclination,r.altitude,r]),itemStyle:{color:"#ff7875",opacity:.72},emphasis:{itemStyle:{color:"#36cfc9",borderColor:"#e6ecf8",borderWidth:1}}}]});c.getDom().setAttribute("aria-label",`Scatter plot of orbital altitude and inclination, ${number(state.visible.length)} objects plotted`);c.off("brushSelected");c.on("brushSelected",e=>{const ids=(e.batch?.[0]?.selected||[]).flatMap(g=>g.dataIndex||[]);if(ids.length){const h=ids.map(i=>state.visible[i]?.altitude).filter(Number.isFinite);if(h.length)setRange(Math.min(...h),Math.max(...h))}});c.off("click");c.on("click",e=>showDetails(e.data?.[2]))}
-  function renderOrbit(){const c=state.charts[1];c.setOption({tooltip:{formatter:p=>{const row=(p.data?.value||p.data)?.[3];return esc(row?.OBJECT_NAME)}},xAxis3D:{type:"value",name:"Inclination",axisLabel:{color:"#9aa8bf"}},yAxis3D:{type:"value",name:"Altitude",axisLabel:{color:"#9aa8bf"}},zAxis3D:{type:"value",name:"Period",axisLabel:{color:"#9aa8bf"}},grid3D:{boxWidth:120,boxDepth:90,boxHeight:70,viewControl:{autoRotate:true,autoRotateSpeed:5},environment:"transparent",light:{main:{intensity:1.1},ambient:{intensity:.35}}},series:[{type:"scatter3D",symbolSize:5,data:state.objects.map(r=>{const selected=state.visibleIndices.has(r.index);return{value:[r.inclination,r.altitude,Number(r.PERIOD)||0,r],itemStyle:{color:selected?"#36cfc9":"#52607a",opacity:selected?.78:.06}}}),itemStyle:{opacity:.78}}]});c.off("click");c.on("click",e=>showDetails((e.data?.value||e.data)?.[3]))}
-  function updateOrbitAccessibility(){state.charts[1].getDom().setAttribute("aria-label",`Three dimensional orbital point cloud, ${number(state.visibleIndices.size)} objects highlighted`)}
-  function renderCountry(){const counts=new Map();state.visible.forEach(r=>counts.set(r.owner,(counts.get(r.owner)||0)+1));const top=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12).reverse();state.charts[2].setOption({grid:{top:12,right:22,bottom:25,left:70},xAxis:{type:"value",axisLabel:{color:"#9aa8bf"},splitLine:{lineStyle:{color:"rgba(230,236,248,.08)"}}},yAxis:{type:"category",data:top.map(([o])=>o),axisLabel:{color:"#c3cde0"}},tooltip:{trigger:"axis"},series:[{type:"bar",data:top.map(([,n])=>n),barMaxWidth:18,itemStyle:{color:"#36cfc9",borderRadius:[0,5,5,0]}}]})}
-  function updateSummary(){state.root.querySelector("#dashboard-visible-count").textContent=number(state.visible.length);state.root.querySelector("#dashboard-altitude-min-value").textContent=`${number(Math.round(state.range[0]))} km`;state.root.querySelector("#dashboard-altitude-max-value").textContent=`${number(Math.round(state.range[1]))} km`}
-  function setRange(min,max){state.range=[Math.max(0,min),Math.max(min,max)];state.visible=state.objects.filter(r=>r.altitude>=state.range[0]&&r.altitude<=state.range[1]);state.visibleIndices=new Set(state.visible.map(r=>r.index));state.root.querySelector("#dashboard-altitude-min").value=state.range[0];state.root.querySelector("#dashboard-altitude-max").value=state.range[1];updateSummary();renderScatter();renderOrbit();updateOrbitAccessibility();renderCountry()}
-  function showDetails(row){if(!row)return;state.previousFocus=document.activeElement;const data=[["Object ID",row.objectId],["Name",row.OBJECT_NAME],["Owner",row.owner],["Object type",row.OBJECT_TYPE],["Altitude",`${number(Math.round(row.altitude))} km`],["Inclination",`${row.inclination.toFixed(2)}°`],["Velocity",`${row.velocity.toFixed(2)} km/s`],["Decay estimate",row.DECAY_DATE||"Still tracked"]];state.root.querySelector("#dashboard-modal-title").textContent=row.OBJECT_NAME||row.objectId;state.root.querySelector("#dashboard-details").innerHTML=data.map(([l,v])=>`<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join("");const modal=state.root.querySelector("#dashboard-modal");modal.hidden=false;state.root.querySelector(".dashboard-modal-close").focus()}
-  function closeDetails(){const modal=state.root.querySelector("#dashboard-modal");modal.hidden=true;if(state.previousFocus?.focus)state.previousFocus.focus()}
-  async function mount(rootSelector="#dashboard"){if(state.mounted)return;const root=document.querySelector(rootSelector);if(!root)throw new Error(`Dashboard root ${rootSelector} was not found.`);state.root=root;if(!root.querySelector(".dashboard-shell"))root.innerHTML=await fetchText(ASSETS.markup);loadStylesheet(ASSETS.styles);await Promise.all([loadScript(ASSETS.echarts,"echarts"),loadScript(ASSETS.echartsGl,"echartsGL")]);state.objects=normalize(parseCSV(await fetchText(ASSETS.data)));state.visible=state.objects.slice();state.charts=[window.echarts.init(root.querySelector("#dashboard-scatter")),window.echarts.init(root.querySelector("#dashboard-orbit")),window.echarts.init(root.querySelector("#dashboard-country"))];renderScatter();renderOrbit();renderCountry();updateSummary();root.querySelector("#dashboard-altitude-min").addEventListener("input",e=>setRange(Number(e.target.value),state.range[1]));root.querySelector("#dashboard-altitude-max").addEventListener("input",e=>setRange(state.range[0],Number(e.target.value)));root.querySelector("#dashboard-reset").addEventListener("click",()=>setRange(0,Math.max(...state.objects.map(r=>r.altitude),2000)));root.querySelectorAll("[data-dashboard-close]").forEach(e=>e.addEventListener("click",closeDetails));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!root.querySelector("#dashboard-modal").hidden)closeDetails()});window.addEventListener("resize",()=>state.charts.forEach(c=>c.resize()),{passive:true});state.mounted=true}
-  function showError(error){const root=document.querySelector("#dashboard");if(root)root.innerHTML=`<p class="dashboard-error" role="alert">The dashboard could not be loaded. ${esc(error.message)}</p>`}
-  function boot(){if(document.querySelector("#dashboard"))mount().then(()=>setRange(state.range[0],state.range[1])).catch(showError)}
-  window.DashboardModule=Object.freeze({ASSETS,mount,setRange,showDetails,closeDetails});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot()
-})(window,document);
+
+  const ASSETS = Object.freeze({
+    markup: "src/dashboard/dashboard.html",
+    styles: "src/dashboard/dashboard.css",
+    data: "data/debris_sample.json",
+    echarts: "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js",
+    echartsGl:
+      "https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js",
+  });
+
+  const PRESETS = Object.freeze({
+    leo: [100, 2000],
+    meo: [2000, 35000],
+    geo: [35000, 42000],
+    all: [100, 42000],
+  });
+
+  const ALTITUDE_MIN_LIMIT = 100;
+  const ALTITUDE_MAX_LIMIT = 42000;
+
+  const state = {
+    root: null,
+    mounted: false,
+    objects: [],
+    filtered: [],
+    brushed: [],
+    selectedIds: new Set(),
+    charts: { scatter: null, orbit: null, country: null },
+    hasWebGL: true,
+    range: [100, 2000],
+    category: "all",
+    ownerFilter: null,
+    brushRect: null, // { inc: [min, max], alt: [min, max] }
+    previousFocus: null,
+    sliderTimer: null,
+    resizeFrame: null,
+  };
+
+  function formatNumber(value) {
+    return new Intl.NumberFormat("en-US").format(value);
+  }
+
+  function formatAltitudeTick(value) {
+    if (value >= 10000) {
+      return `${(value / 1000).toFixed(0)}k`;
+    }
+    if (value >= 1000) {
+      const k = value / 1000;
+      return Number.isInteger(k) ? `${k}k` : `${k.toFixed(1)}k`;
+    }
+    return `${Math.round(value)}`;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "—").replace(
+      /[&<>"']/g,
+      (ch) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[ch])
+    );
+  }
+
+  function isActiveObject(obj) {
+    return obj.category === "Active Satellite";
+  }
+
+  // Deterministic, independent pseudo-random unit hash in [0, 1).
+  function hashUnit(seed) {
+    let x = (seed | 0) ^ 0x6d2b79f5;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  }
+
+  function altitudeToRadius(altitudeKm) {
+    return 1.0 + Math.log10(1.0 + Math.max(altitudeKm, 0) / 350.0);
+  }
+
+  // Deterministic 3D spherical shell projection around Earth (radius = 1).
+  // Uses two independent hashes for RAAN and argument of latitude so objects
+  // distribute across realistic 3D orbital shells rather than a Lissajous curve.
+  function projectOrbit3D(obj) {
+    const seed = Number(obj.norad_id) || 1;
+    const raan = hashUnit(seed * 2654435761) * Math.PI * 2;
+    const argLat = hashUnit((seed * 2246822519) ^ 0x9e3779b9) * Math.PI * 2;
+    const incRad = (Number(obj.inclination_deg) || 0) * (Math.PI / 180);
+
+    const r = altitudeToRadius(obj.altitude_km);
+    const cosU = Math.cos(argLat);
+    const sinU = Math.sin(argLat);
+    const cosO = Math.cos(raan);
+    const sinO = Math.sin(raan);
+    const cosI = Math.cos(incRad);
+    const sinI = Math.sin(incRad);
+
+    const x = r * (cosO * cosU - sinO * sinU * cosI);
+    const y = r * (sinO * cosU + cosO * sinU * cosI);
+    const z = r * (sinU * sinI);
+    return [Number(x.toFixed(3)), Number(y.toFixed(3)), Number(z.toFixed(3))];
+  }
+
+  function buildEquatorialRing(radius, segments = 96) {
+    const pts = [];
+    for (let i = 0; i <= segments; i += 1) {
+      const theta = (i / segments) * Math.PI * 2;
+      pts.push([
+        Number((radius * Math.cos(theta)).toFixed(3)),
+        Number((radius * Math.sin(theta)).toFixed(3)),
+        0,
+      ]);
+    }
+    return pts;
+  }
+
+  const LEO_RING_POINTS = buildEquatorialRing(altitudeToRadius(2000));
+  const GEO_RING_POINTS = buildEquatorialRing(altitudeToRadius(35786));
+
+  function enrichObjects(rawList) {
+    return rawList.map((item, idx) => ({
+      ...item,
+      _idx: idx,
+      _xyz: projectOrbit3D(item),
+    }));
+  }
+
+  async function fetchJSON(path) {
+    const response = await window.fetch(new URL(path, document.baseURI).href);
+    if (!response.ok) {
+      throw new Error(`Unable to load ${path}: HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  async function fetchText(path) {
+    const response = await window.fetch(new URL(path, document.baseURI).href);
+    if (!response.ok) {
+      throw new Error(`Unable to load ${path}: HTTP ${response.status}`);
+    }
+    return response.text();
+  }
+
+  function loadDependencies() {
+    if (window.SpaceDebrisDeps) {
+      return Promise.all([
+        window.SpaceDebrisDeps.loadEChartsGL(),
+        window.SpaceDebrisDeps.loadStylesheet(ASSETS.styles),
+      ]);
+    }
+    // Sequential fallback if dependencies.js was not preloaded
+    const load = (src) =>
+      new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.crossOrigin = "anonymous";
+        s.addEventListener("load", resolve, { once: true });
+        s.addEventListener(
+          "error",
+          () => reject(new Error(`Unable to load ${src}`)),
+          { once: true }
+        );
+        document.head.appendChild(s);
+      });
+    const chain = window.echarts
+      ? Promise.resolve()
+      : load(ASSETS.echarts);
+    return chain.then(() => load(ASSETS.echartsGl));
+  }
+
+  function applyFilters() {
+    const [minAlt, maxAlt] = state.range;
+    state.filtered = state.objects.filter((obj) => {
+      if (obj.altitude_km < minAlt || obj.altitude_km > maxAlt) {
+        return false;
+      }
+      if (state.category === "active" && !isActiveObject(obj)) {
+        return false;
+      }
+      if (state.category === "debris" && isActiveObject(obj)) {
+        return false;
+      }
+      if (state.ownerFilter && obj.owner !== state.ownerFilter) {
+        return false;
+      }
+      return true;
+    });
+
+    if (state.brushRect) {
+      const [incMin, incMax] = state.brushRect.inc;
+      const [altMin, altMax] = state.brushRect.alt;
+      state.brushed = state.filtered.filter(
+        (obj) =>
+          obj.inclination_deg >= incMin &&
+          obj.inclination_deg <= incMax &&
+          obj.altitude_km >= altMin &&
+          obj.altitude_km <= altMax
+      );
+    } else {
+      state.brushed = state.filtered;
+    }
+
+    state.selectedIds = new Set(state.brushed.map((obj) => obj._idx));
+  }
+
+  function updateSummaryUI() {
+    const countEl = state.root.querySelector("#dashboard-visible-count");
+    const labelEl = state.root.querySelector("#dashboard-summary-label");
+    const minOut = state.root.querySelector("#dashboard-altitude-min-value");
+    const maxOut = state.root.querySelector("#dashboard-altitude-max-value");
+    const minInput = state.root.querySelector("#dashboard-altitude-min");
+    const maxInput = state.root.querySelector("#dashboard-altitude-max");
+    const pill = state.root.querySelector("#dashboard-brush-pill");
+
+    countEl.textContent = formatNumber(state.brushed.length);
+    const activeCount = state.brushed.filter(isActiveObject).length;
+    const debrisCount = state.brushed.length - activeCount;
+    labelEl.textContent = `${formatNumber(debrisCount)} debris · ${formatNumber(activeCount)} active`;
+
+    minOut.textContent = `${formatNumber(Math.round(state.range[0]))} km`;
+    maxOut.textContent = `${formatNumber(Math.round(state.range[1]))} km`;
+    minInput.value = String(Math.round(state.range[0]));
+    maxInput.value = String(Math.round(state.range[1]));
+
+    const tags = [];
+    if (state.brushRect) {
+      tags.push(
+        `Brush: ${state.brushRect.inc[0].toFixed(0)}°–${state.brushRect.inc[1].toFixed(0)}°, ${formatNumber(Math.round(state.brushRect.alt[0]))}–${formatNumber(Math.round(state.brushRect.alt[1]))} km`
+      );
+    }
+    if (state.ownerFilter) {
+      tags.push(`Owner: ${state.ownerFilter}`);
+    }
+    if (tags.length) {
+      pill.textContent = tags.join(" · ");
+      pill.hidden = false;
+    } else {
+      pill.hidden = true;
+    }
+
+    state.root.querySelectorAll(".dashboard-preset").forEach((btn) => {
+      const bounds = PRESETS[btn.dataset.preset];
+      const matches =
+        bounds &&
+        Math.round(state.range[0]) === bounds[0] &&
+        Math.round(state.range[1]) === bounds[1];
+      btn.classList.toggle("is-active", Boolean(matches));
+    });
+  }
+
+  function renderScatter() {
+    const chart = state.charts.scatter;
+    if (!chart) {
+      return;
+    }
+
+    const debrisPoints = [];
+    const activePoints = [];
+    for (const obj of state.filtered) {
+      const point = {
+        value: [obj.inclination_deg, obj.altitude_km],
+        obj,
+      };
+      if (isActiveObject(obj)) {
+        activePoints.push(point);
+      } else {
+        debrisPoints.push(point);
+      }
+    }
+
+    chart.setOption(
+      {
+        animationDuration: 300,
+        legend: {
+          top: 6,
+          left: 0,
+          textStyle: { color: "#c3cde0", fontSize: 12 },
+          itemWidth: 10,
+          itemHeight: 10,
+        },
+        grid: { top: 48, right: 26, bottom: 48, left: 68 },
+        tooltip: {
+          trigger: "item",
+          backgroundColor: "rgba(11, 14, 20, 0.94)",
+          borderColor: "rgba(230, 236, 248, 0.16)",
+          textStyle: { color: "#e6ecf8" },
+          formatter(params) {
+            const obj = params.data && params.data.obj;
+            if (!obj) {
+              return "";
+            }
+            return [
+              `<strong>${escapeHtml(obj.name)}</strong>`,
+              `${escapeHtml(obj.category)} · ${escapeHtml(obj.owner)}`,
+              `Altitude: ${formatNumber(Math.round(obj.altitude_km))} km`,
+              `Inclination: ${obj.inclination_deg.toFixed(1)}°`,
+              `<span style="color:#9aa8bf">Click for details</span>`,
+            ].join("<br>");
+          },
+        },
+        toolbox: {
+          right: 8,
+          top: 0,
+          feature: {
+            brush: {
+              type: ["rect", "clear"],
+              title: { rect: "Brush region", clear: "Clear brush" },
+            },
+          },
+          iconStyle: { borderColor: "#36cfc9" },
+        },
+        brush: {
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          inBrush: { opacity: 0.92 },
+          outOfBrush: { colorAlpha: 0.14 },
+          brushStyle: {
+            borderWidth: 1,
+            color: "rgba(54, 207, 201, 0.12)",
+            borderColor: "rgba(54, 207, 201, 0.7)",
+          },
+        },
+        xAxis: {
+          type: "value",
+          name: "Inclination (°)",
+          nameLocation: "middle",
+          nameGap: 30,
+          min: 0,
+          max: 150,
+          axisLabel: { color: "#9aa8bf" },
+          nameTextStyle: { color: "#9aa8bf" },
+          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+        },
+        yAxis: {
+          type: "value",
+          name: "Altitude (km)",
+          nameLocation: "middle",
+          nameGap: 48,
+          min: state.range[0],
+          max: state.range[1],
+          nameTextStyle: { color: "#9aa8bf" },
+          axisLabel: { color: "#9aa8bf", formatter: formatAltitudeTick },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+        },
+        series: [
+          {
+            name: "Debris & defunct",
+            type: "scatter",
+            symbolSize: 6,
+            large: true,
+            largeThreshold: 2000,
+            data: debrisPoints,
+            itemStyle: { color: "#ff7875", opacity: 0.72 },
+            emphasis: {
+              scale: 1.8,
+              itemStyle: { borderColor: "#e6ecf8", borderWidth: 1.2 },
+            },
+          },
+          {
+            name: "Active satellites",
+            type: "scatter",
+            symbolSize: 6,
+            large: true,
+            largeThreshold: 2000,
+            data: activePoints,
+            itemStyle: { color: "#36cfc9", opacity: 0.72 },
+            emphasis: {
+              scale: 1.8,
+              itemStyle: { borderColor: "#e6ecf8", borderWidth: 1.2 },
+            },
+          },
+        ],
+      },
+      true
+    );
+
+    chart
+      .getDom()
+      .setAttribute(
+        "aria-label",
+        `Scatter plot of orbital altitude and inclination with ${formatNumber(state.filtered.length)} objects`
+      );
+  }
+
+  function renderOrbit() {
+    const chart = state.charts.orbit;
+    if (!chart || !state.hasWebGL) {
+      return;
+    }
+
+    const selectedDebris = [];
+    const selectedActive = [];
+    const dimmed = [];
+
+    for (const obj of state.objects) {
+      const point = {
+        value: obj._xyz,
+        obj,
+      };
+      if (state.selectedIds.has(obj._idx)) {
+        if (isActiveObject(obj)) {
+          selectedActive.push(point);
+        } else {
+          selectedDebris.push(point);
+        }
+      } else {
+        dimmed.push(point);
+      }
+    }
+
+    chart.setOption(
+      {
+        tooltip: {
+          backgroundColor: "rgba(11, 14, 20, 0.94)",
+          borderColor: "rgba(230, 236, 248, 0.16)",
+          textStyle: { color: "#e6ecf8" },
+          formatter(params) {
+            const obj = params.data && params.data.obj;
+            if (!obj) {
+              return "";
+            }
+            return [
+              `<strong>${escapeHtml(obj.name)}</strong>`,
+              `${escapeHtml(obj.orbit)} · ${formatNumber(Math.round(obj.altitude_km))} km`,
+              `${escapeHtml(obj.category)} · ${escapeHtml(obj.owner)}`,
+            ].join("<br>");
+          },
+        },
+        xAxis3D: {
+          type: "value",
+          min: -3.2,
+          max: 3.2,
+          show: false,
+        },
+        yAxis3D: {
+          type: "value",
+          min: -3.2,
+          max: 3.2,
+          show: false,
+        },
+        zAxis3D: {
+          type: "value",
+          min: -3.2,
+          max: 3.2,
+          show: false,
+        },
+        grid3D: {
+          boxWidth: 110,
+          boxDepth: 110,
+          boxHeight: 110,
+          show: false,
+          environment: "transparent",
+          viewControl: {
+            autoRotate: true,
+            autoRotateSpeed: 6,
+            distance: 195,
+          },
+          light: {
+            main: { intensity: 1.15 },
+            ambient: { intensity: 0.4 },
+          },
+        },
+        series: [
+          {
+            name: "Earth Core",
+            type: "scatter3D",
+            symbolSize: 38,
+            silent: true,
+            data: [[0, 0, 0]],
+            itemStyle: {
+              color: "#1890ff",
+              opacity: 0.35,
+            },
+          },
+          {
+            name: "LEO boundary (2,000 km)",
+            type: "line3D",
+            silent: true,
+            data: LEO_RING_POINTS,
+            lineStyle: {
+              color: "rgba(54, 207, 201, 0.25)",
+              width: 1,
+            },
+          },
+          {
+            name: "GEO belt (35,786 km)",
+            type: "line3D",
+            silent: true,
+            data: GEO_RING_POINTS,
+            lineStyle: {
+              color: "rgba(230, 236, 248, 0.2)",
+              width: 1,
+            },
+          },
+          {
+            name: "Context",
+            type: "scatter3D",
+            symbolSize: 3,
+            silent: true,
+            data: dimmed,
+            itemStyle: { color: "#5c6d8a", opacity: 0.08 },
+          },
+          {
+            name: "Debris & defunct",
+            type: "scatter3D",
+            symbolSize: 4.5,
+            data: selectedDebris,
+            itemStyle: { color: "#ff7875", opacity: 0.85 },
+          },
+          {
+            name: "Active satellites",
+            type: "scatter3D",
+            symbolSize: 4.5,
+            data: selectedActive,
+            itemStyle: { color: "#36cfc9", opacity: 0.85 },
+          },
+        ],
+      },
+      true
+    );
+
+    chart
+      .getDom()
+      .setAttribute(
+        "aria-label",
+        `Three-dimensional orbital point cloud with ${formatNumber(state.selectedIds.size)} objects highlighted`
+      );
+  }
+
+  function renderCountry() {
+    const chart = state.charts.country;
+    if (!chart) {
+      return;
+    }
+
+    const totals = new Map();
+    for (const obj of state.brushed) {
+      const entry = totals.get(obj.owner) || { debris: 0, active: 0 };
+      if (isActiveObject(obj)) {
+        entry.active += 1;
+      } else {
+        entry.debris += 1;
+      }
+      totals.set(obj.owner, entry);
+    }
+
+    const top = Array.from(totals.entries())
+      .sort(
+        (a, b) => b[1].debris + b[1].active - (a[1].debris + a[1].active)
+      )
+      .slice(0, 12)
+      .reverse();
+
+    const series = [];
+    if (state.category !== "active") {
+      series.push({
+        name: "Debris & defunct",
+        type: "bar",
+        stack: "owner",
+        data: top.map(([, counts]) => counts.debris),
+        barMaxWidth: 16,
+        itemStyle: {
+          color: "#ff7875",
+          borderRadius: state.category === "debris" ? [0, 4, 4, 0] : 0,
+        },
+      });
+    }
+    if (state.category !== "debris") {
+      series.push({
+        name: "Active satellites",
+        type: "bar",
+        stack: "owner",
+        data: top.map(([, counts]) => counts.active),
+        barMaxWidth: 16,
+        itemStyle: { color: "#36cfc9", borderRadius: [0, 4, 4, 0] },
+      });
+    }
+
+    chart.setOption(
+      {
+        animationDuration: 220,
+        legend: {
+          top: 2,
+          right: 6,
+          textStyle: { color: "#c3cde0", fontSize: 11 },
+          itemWidth: 10,
+          itemHeight: 10,
+        },
+        grid: { top: 30, right: 20, bottom: 26, left: 68 },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: "rgba(11, 14, 20, 0.94)",
+          borderColor: "rgba(230, 236, 248, 0.16)",
+          textStyle: { color: "#e6ecf8" },
+        },
+        xAxis: {
+          type: "value",
+          min: 0,
+          axisLabel: { color: "#9aa8bf" },
+          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+        },
+        yAxis: {
+          type: "category",
+          data: top.map(([owner]) => owner),
+          axisLabel: { color: "#c3cde0" },
+          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+        },
+        series,
+      },
+      true
+    );
+  }
+
+  function renderAllViews(includeScatter = true) {
+    applyFilters();
+    updateSummaryUI();
+    if (includeScatter) {
+      renderScatter();
+    }
+    renderOrbit();
+    renderCountry();
+  }
+
+  function setRange(minAlt, maxAlt) {
+    const clampedMin = Math.max(
+      ALTITUDE_MIN_LIMIT,
+      Math.min(ALTITUDE_MAX_LIMIT, Number(minAlt) || ALTITUDE_MIN_LIMIT)
+    );
+    const clampedMax = Math.max(
+      clampedMin,
+      Math.min(ALTITUDE_MAX_LIMIT, Number(maxAlt) || ALTITUDE_MAX_LIMIT)
+    );
+    state.range = [clampedMin, clampedMax];
+    state.brushRect = null;
+    renderAllViews(true);
+  }
+
+  function showDetails(obj) {
+    if (!obj || !state.root) {
+      return;
+    }
+    state.previousFocus = document.activeElement;
+    const rows = [
+      ["Object ID", obj.id],
+      ["NORAD ID", String(obj.norad_id)],
+      ["Category", obj.category],
+      ["Owner / Country", obj.owner],
+      ["Orbit Regime", obj.orbit],
+      ["Launch Year", String(obj.launch_year)],
+      ["Mean Altitude", `${formatNumber(Math.round(obj.altitude_km))} km`],
+      [
+        "Perigee / Apogee",
+        `${formatNumber(Math.round(obj.perigee_km))} / ${formatNumber(Math.round(obj.apogee_km))} km`,
+      ],
+      ["Inclination", `${obj.inclination_deg.toFixed(2)}°`],
+      ["Orbital Velocity", `${obj.velocity_kms.toFixed(2)} km/s`],
+      ["Orbital Period", `${obj.period_min.toFixed(1)} min`],
+      ["Decay Estimate", obj.decay_estimate],
+    ];
+
+    state.root.querySelector("#dashboard-modal-title").textContent =
+      obj.name || obj.id;
+    state.root.querySelector("#dashboard-details").innerHTML = rows
+      .map(
+        ([label, value]) =>
+          `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`
+      )
+      .join("");
+
+    const modal = state.root.querySelector("#dashboard-modal");
+    modal.hidden = false;
+    state.root.querySelector(".dashboard-modal-close").focus();
+  }
+
+  function closeDetails() {
+    if (!state.root) {
+      return;
+    }
+    const modal = state.root.querySelector("#dashboard-modal");
+    modal.hidden = true;
+    if (state.previousFocus && typeof state.previousFocus.focus === "function") {
+      state.previousFocus.focus();
+    }
+  }
+
+  function bindChartEvents() {
+    const { scatter, orbit, country } = state.charts;
+
+    scatter.on("brushEnd", (params) => {
+      const area = params.areas && params.areas[0];
+      if (!area || !area.coordRange) {
+        state.brushRect = null;
+      } else {
+        const [xRange, yRange] = area.coordRange;
+        state.brushRect = {
+          inc: [Math.min(xRange[0], xRange[1]), Math.max(xRange[0], xRange[1])],
+          alt: [Math.min(yRange[0], yRange[1]), Math.max(yRange[0], yRange[1])],
+        };
+      }
+      // Keep the scatter brush box intact while updating 3D & Country views
+      renderAllViews(false);
+    });
+
+    scatter.on("brush", (params) => {
+      // Triggered when user clicks the "clear" brush button in toolbox
+      if (params.areas && params.areas.length === 0 && state.brushRect) {
+        state.brushRect = null;
+        renderAllViews(false);
+      }
+    });
+
+    scatter.on("click", (params) => {
+      if (params.data && params.data.obj) {
+        showDetails(params.data.obj);
+      }
+    });
+
+    if (orbit && state.hasWebGL) {
+      orbit.on("click", (params) => {
+        if (params.data && params.data.obj) {
+          showDetails(params.data.obj);
+        }
+      });
+    }
+
+    country.on("click", (params) => {
+      const clickedOwner = params.name;
+      if (!clickedOwner) {
+        return;
+      }
+      state.ownerFilter =
+        state.ownerFilter === clickedOwner ? null : clickedOwner;
+      state.brushRect = null;
+      renderAllViews(true);
+    });
+  }
+
+  function scheduleSliderRange(minVal, maxVal) {
+    window.clearTimeout(state.sliderTimer);
+    state.sliderTimer = window.setTimeout(() => {
+      setRange(minVal, maxVal);
+    }, 60);
+  }
+
+  function bindControls() {
+    const minInput = state.root.querySelector("#dashboard-altitude-min");
+    const maxInput = state.root.querySelector("#dashboard-altitude-max");
+    const categorySelect = state.root.querySelector("#dashboard-category-filter");
+
+    minInput.addEventListener("input", (event) => {
+      const nextMin = Number(event.target.value);
+      const nextMax = Math.max(nextMin, state.range[1]);
+      state.root.querySelector("#dashboard-altitude-min-value").textContent =
+        `${formatNumber(nextMin)} km`;
+      scheduleSliderRange(nextMin, nextMax);
+    });
+
+    maxInput.addEventListener("input", (event) => {
+      const nextMax = Number(event.target.value);
+      const nextMin = Math.min(state.range[0], nextMax);
+      state.root.querySelector("#dashboard-altitude-max-value").textContent =
+        `${formatNumber(nextMax)} km`;
+      scheduleSliderRange(nextMin, nextMax);
+    });
+
+    categorySelect.addEventListener("change", (event) => {
+      state.category = event.target.value;
+      state.brushRect = null;
+      renderAllViews(true);
+    });
+
+    state.root.querySelectorAll(".dashboard-preset").forEach((button) => {
+      button.addEventListener("click", () => {
+        const bounds = PRESETS[button.dataset.preset];
+        if (bounds) {
+          setRange(bounds[0], bounds[1]);
+        }
+      });
+    });
+
+    state.root
+      .querySelector("#dashboard-reset")
+      .addEventListener("click", () => {
+        state.category = "all";
+        state.ownerFilter = null;
+        state.brushRect = null;
+        categorySelect.value = "all";
+        setRange(PRESETS.leo[0], PRESETS.leo[1]);
+      });
+
+    state.root
+      .querySelectorAll("[data-dashboard-close]")
+      .forEach((el) => el.addEventListener("click", closeDetails));
+  }
+
+  function onKeyDown(event) {
+    if (
+      event.key === "Escape" &&
+      state.root &&
+      !state.root.querySelector("#dashboard-modal").hidden
+    ) {
+      closeDetails();
+    }
+  }
+
+  function onResize() {
+    window.cancelAnimationFrame(state.resizeFrame);
+    state.resizeFrame = window.requestAnimationFrame(() => {
+      Object.values(state.charts).forEach((chart) => {
+        if (chart) {
+          chart.resize();
+        }
+      });
+    });
+  }
+
+  function showError(error) {
+    const root = document.querySelector("#dashboard");
+    if (root) {
+      root.innerHTML = `<p class="dashboard-error" role="alert">The dashboard could not be loaded. ${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function mount(rootSelector = "#dashboard") {
+    if (state.mounted) {
+      return;
+    }
+
+    const root = document.querySelector(rootSelector);
+    if (!root) {
+      throw new Error(`Dashboard root ${rootSelector} was not found.`);
+    }
+    state.root = root;
+
+    if (!root.querySelector(".dashboard-shell")) {
+      root.innerHTML = await fetchText(ASSETS.markup);
+    }
+
+    const [, rawSample] = await Promise.all([
+      loadDependencies(),
+      fetchJSON(ASSETS.data),
+    ]);
+
+    state.objects = enrichObjects(rawSample);
+    state.charts.scatter = window.echarts.init(
+      root.querySelector("#dashboard-scatter")
+    );
+    state.charts.country = window.echarts.init(
+      root.querySelector("#dashboard-country")
+    );
+
+    const orbitContainer = root.querySelector("#dashboard-orbit");
+    try {
+      const testCanvas = document.createElement("canvas");
+      const gl =
+        testCanvas.getContext("webgl2") || testCanvas.getContext("webgl");
+      if (!gl) {
+        throw new Error("WebGL is unavailable in this browser.");
+      }
+      state.charts.orbit = window.echarts.init(orbitContainer);
+      state.hasWebGL = true;
+    } catch (err) {
+      state.hasWebGL = false;
+      orbitContainer.innerHTML = `<p class="dashboard-fallback">3D orbital view requires WebGL (${escapeHtml(err.message)}).</p>`;
+    }
+
+    bindChartEvents();
+    bindControls();
+    renderAllViews(true);
+
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize, { passive: true });
+    state.mounted = true;
+  }
+
+  function destroy() {
+    window.clearTimeout(state.sliderTimer);
+    window.cancelAnimationFrame(state.resizeFrame);
+    document.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("resize", onResize);
+    Object.values(state.charts).forEach((chart) => {
+      if (chart) {
+        chart.dispose();
+      }
+    });
+    state.charts = { scatter: null, orbit: null, country: null };
+    state.mounted = false;
+  }
+
+  function boot() {
+    if (document.querySelector("#dashboard")) {
+      mount().catch(showError);
+    }
+  }
+
+  window.DashboardModule = Object.freeze({
+    ASSETS,
+    PRESETS,
+    mount,
+    destroy,
+    setRange,
+    showDetails,
+    closeDetails,
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})(window, document);

@@ -1,26 +1,42 @@
-# Space Debris Visualization
+# Crowded Low Earth Orbit: Space Debris and Orbital Safety
 
-An interactive visualization of space debris and its orbital environment,
-combining a scrollytelling narrative with an exploratory dashboard.
+An interactive web visualization system revealing the exponential growth of space
+debris and active satellites in Low Earth Orbit (LEO) since Sputnik 1 (1957),
+implemented with a **Martini Glass Narrative Architecture** combining
+author-driven scrollytelling and a reader-driven multi-view dashboard.
 
 ## Project Structure
 
 ```text
-.
-├── data/                 # Processed JSON/CSV datasets
-├── scripts/              # Data-cleaning and preprocessing scripts
-├── src/
-│   ├── narrative/        # Scrollytelling narrative module (Member A)
-│   └── dashboard/        # Interactive dashboard module (Member B)
-├── css/                  # Shared dark space-theme styles
-├── report/               # LaTeX academic report source
-└── index.html            # Main project entry point
+space-debris-vis/
+├── index.html                  # Main SPA entry integrating Narrative & Dashboard
+├── css/
+│   └── style.css               # Deep space dark navy theme design tokens
+├── data/
+│   ├── satcat.csv              # Raw CelesTrak SATCAT catalogue
+│   ├── yearly_summary.json     # 1957–2026 annual in-orbit object breakdown
+│   ├── events.json             # Major historical ASAT & collision events
+│   └── debris_sample.json      # Stratified in-orbit sample (< 2 MB combined)
+├── scripts/
+│   ├── data_process.py         # Python SATCAT cleaning & sampling pipeline
+│   └── test_data_process.py    # Unit tests for data processing
+└── src/
+    ├── shared/
+    │   └── dependencies.js     # Deduplicated, sequential CDN script loader
+    ├── narrative/
+    │   ├── narrative.html      # Scrollytelling DOM markup
+    │   ├── narrative.css       # Scrollytelling styles
+    │   ├── narrative.js        # Scrollama controller & animated ECharts
+    │   └── narrative.test.js   # Narrative module unit tests
+    └── dashboard/
+        ├── dashboard.html      # Multi-view interactive explorer markup
+        ├── dashboard.css       # Dashboard styles
+        └── dashboard.js        # Linked 2D scatter, 3D orbit cloud, bar chart & modal
 ```
 
 ## Local Development
 
-No build step is required. Start a local static server
-from the repository root:
+No build step is required. Start a local static server from the repository root:
 
 ```bash
 python -m http.server 8000
@@ -28,24 +44,43 @@ python -m http.server 8000
 
 Then open <http://localhost:8000> in a browser.
 
-The dashboard loads ECharts and ECharts GL from jsDelivr and reads the
-processed `data/satcat.csv` catalogue in the browser. The scatter plot supports
-rectangular brushing, which updates the owner breakdown and visible count;
-selecting a point opens a details-on-demand dialog. GitHub Pages can serve the
-repository root directly from the `main` branch.
+## Data Processing Pipeline
 
-## Data Processing
+`scripts/data_process.py` cleans `data/satcat.csv` and generates all production
+JSON datasets (`yearly_summary.json`, `events.json`, and `debris_sample.json`,
+staying under 2 MB combined):
 
-`scripts/data_process.py` reads `data/satcat.csv`, derives launch years,
-object categories, altitude bands, and annual in-orbit stock from launch and
-decay dates. Run it from the repository root to refresh
-`data/yearly_summary.json` and `data/events.json`:
+- Filters to Earth-centered orbits (`ORBIT_CENTER == "EA"`).
+- Indexes major fragmentation debris families (Fengyun-1C 2007, Iridium 33 &
+  Kosmos 2251 2009, Kosmos 1408 2021) to their actual breakup dates instead of
+  parent spacecraft launch dates.
+- Excludes explicitly defunct payloads (`OPS_STATUS_CODE == "-"`) from active
+  satellite counts.
+- Imputes missing altitudes via Kepler's third law when orbital period is
+  available, and computes circular orbital velocities and perigee-based decay
+  estimates.
+
+Refresh the datasets and run unit tests from the repository root:
 
 ```bash
 python scripts/data_process.py
+python -m unittest discover -s scripts -p "test_*.py" -v
 ```
 
-## Team Responsibilities
+## Interactive Features
 
-- Member A: Scrollytelling narrative in `src/narrative/`.
-- Member B: Interactive dashboard in `src/dashboard/`.
+1. **Author-Driven Scrollytelling**: Three scroll-triggered phases (1957–1990,
+   2007/2009, 2019–present) with zero-baseline stacked area charts and event
+   annotations.
+2. **Reader-Driven Multi-View Dashboard**:
+   - **View 1**: Orbital Altitude vs. Inclination scatter plot with rectangular
+     brushing (`brushEnd` cross-filtering on both axes).
+   - **View 2**: 3D Earth-centered orbital shell point cloud (ECharts GL).
+   - **View 3**: Stacked Country / Operator breakdown bar chart (click-to-filter).
+   - **Details-on-Demand Modal**: Click any object mark to inspect NORAD ID,
+     orbit regime, altitude, inclination, velocity, and decay estimate.
+
+## GitHub Pages Deployment
+
+The site is a pure static application and can be deployed directly via GitHub
+Pages from the `main` branch root (`/`).

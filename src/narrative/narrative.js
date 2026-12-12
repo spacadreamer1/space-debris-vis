@@ -56,80 +56,123 @@
     }).format(value);
   }
 
+  function buildEventCallout(stageEvents) {
+    const major = stageEvents.filter((event) => Number(event.debris_generated) > 0);
+    if (!major.length) {
+      return [];
+    }
+
+    const lines = major.map((event) => {
+      const shortLabel = event.title.replace(/^\d{4}\s+/, "");
+      return `${event.year} ${shortLabel}: +${formatCompactNumber(event.debris_generated)}`;
+    });
+
+    const boxHeight = 18 + lines.length * 18;
+    const maxLineLength = Math.max(...lines.map((line) => line.length));
+    const boxWidth = Math.max(210, Math.min(320, maxLineLength * 6.8 + 24));
+
+    return [
+      {
+        type: "group",
+        left: 72,
+        top: 50,
+        z: 20,
+        children: [
+          {
+            type: "rect",
+            shape: { width: boxWidth, height: boxHeight, r: 8 },
+            style: {
+              fill: "rgba(11, 14, 20, 0.88)",
+              stroke: "rgba(255, 120, 117, 0.42)",
+              lineWidth: 1,
+            },
+          },
+          {
+            type: "text",
+            left: 12,
+            top: 10,
+            style: {
+              text: lines.join("\n"),
+              fill: "#ffb3b1",
+              font: "600 11px Inter, sans-serif",
+              lineHeight: 18,
+            },
+          },
+        ],
+      },
+    ];
+  }
+
   function buildChartOption(yearly, events, stageId) {
     const stage = STAGES[stageId] || STAGES.early;
     const visible = yearly
       .map((row) => ({ ...row, year: Number(row.year) }))
       .filter((row) => Number.isFinite(row.year) && row.year <= stage.end)
       .sort((left, right) => left.year - right.year);
+
+    const visibleYears = new Set(visible.map((row) => String(row.year)));
     const stageEvents = events.filter(
-      (event) => event.year >= stage.start && event.year <= stage.end
+      (event) =>
+        event.year >= stage.start &&
+        event.year <= stage.end &&
+        visibleYears.has(String(event.year))
     );
+
+    const markAreaData =
+      visibleYears.has(String(stage.start)) && visibleYears.has(String(stage.end))
+        ? [[{ xAxis: String(stage.start) }, { xAxis: String(stage.end) }]]
+        : [];
+
+    const markLineData = stageEvents.map((event, idx) => ({
+      xAxis: String(event.year),
+      label: {
+        rotate: 0,
+        position: "end",
+        align: stageEvents.length > 1 ? (idx === 0 ? "right" : "left") : "center",
+        distance: 6,
+        formatter: () => String(event.year),
+      },
+    }));
 
     return {
       animation: true,
-      animationDuration: 850,
+      animationDuration: 750,
       animationEasing: "cubicOut",
       color: ["#ff7875", "#36cfc9"],
       grid: {
-        top: 38,
-        right: 22,
-        bottom: 46,
-        left: 58,
+        top: 40,
+        right: 44,
+        bottom: 44,
+        left: 60,
         containLabel: false,
       },
-      graphic:
-        stageId === "collision"
-          ? [
-              {
-                type: "group",
-                left: 12,
-                top: 56,
-                z: 20,
-                children: [
-                  {
-                    type: "rect",
-                    shape: { width: 156, height: 52, r: 8 },
-                    style: {
-                      fill: "rgba(11, 14, 20, 0.82)",
-                      stroke: "rgba(255, 120, 117, 0.35)",
-                      lineWidth: 1,
-                    },
-                  },
-                  {
-                    type: "text",
-                    left: 10,
-                    top: 8,
-                    style: {
-                      text: "2007 ASAT  +3.5K\n2009 collision  +2K",
-                      fill: "#ffb3b1",
-                      font: "700 11px Inter, sans-serif",
-                      lineHeight: 17,
-                    },
-                  },
-                ],
-              },
-            ]
-          : [],
+      graphic: buildEventCallout(stageEvents),
       tooltip: {
         trigger: "axis",
         backgroundColor: "rgba(11, 14, 20, 0.94)",
         borderColor: "rgba(230, 236, 248, 0.16)",
         textStyle: { color: "#e6ecf8" },
         formatter(parameters) {
+          if (!parameters || !parameters.length) {
+            return "";
+          }
+          const total = parameters.reduce(
+            (sum, item) => sum + (Number(item.value) || 0),
+            0
+          );
           const rows = parameters
             .map(
               (parameter) =>
                 `${parameter.marker}${parameter.seriesName}: ${formatNumber(parameter.value)}`
             )
             .join("<br>");
-          return `<strong>${parameters[0].axisValue}</strong><br>${rows}`;
+          return `<strong>${parameters[0].axisValue}</strong><br>${rows}<br><span style="color:#9aa8bf">Total: ${formatNumber(total)}</span>`;
         },
       },
       xAxis: {
         type: "category",
         boundaryGap: false,
-        data: visible.map((row) => row.year),
+        data: visible.map((row) => String(row.year)),
         axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
         axisTick: { show: false },
         axisLabel: {
@@ -155,58 +198,45 @@
       },
       series: [
         {
-          name: "Debris",
+          name: "Debris & defunct",
           type: "line",
           stack: "objects",
-          smooth: 0.25,
+          smooth: 0.2,
           symbol: "none",
-          lineStyle: { width: 2.5, color: "#ff7875" },
+          lineStyle: { width: 2.2, color: "#ff7875" },
           itemStyle: { color: "#ff7875" },
-          areaStyle: { color: "rgba(255, 120, 117, 0.52)" },
+          areaStyle: { color: "rgba(255, 120, 117, 0.48)" },
           emphasis: { focus: "series" },
           data: visible.map((row) => row.debris_count),
           markArea: {
             silent: true,
-            itemStyle: { color: "rgba(255, 120, 117, 0.08)" },
-            data: [
-              [
-                { xAxis: stage.start },
-                { xAxis: stage.end },
-              ],
-            ],
+            itemStyle: { color: "rgba(255, 120, 117, 0.1)" },
+            data: markAreaData,
           },
           markLine: {
             silent: true,
             symbol: ["none", "none"],
-            lineStyle: { color: "#ffb3b1", type: "dashed", width: 1 },
+            lineStyle: { color: "#ffb3b1", type: "dashed", width: 1.2 },
             label: {
               color: "#ffb3b1",
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 700,
-              formatter: (parameter) => {
-                const event = stageEvents[parameter.dataIndex];
-                if (!event) {
-                  return "";
-                }
-                const addition =
-                  event.debris_generated > 0
-                    ? ` +${formatCompactNumber(event.debris_generated)}`
-                    : "";
-                return `${event.year}${addition}`;
-              },
+              backgroundColor: "rgba(11, 14, 20, 0.72)",
+              padding: [2, 5],
+              borderRadius: 4,
             },
-            data: stageEvents.map((event) => ({ xAxis: event.year })),
+            data: markLineData,
           },
         },
         {
           name: "Active satellites",
           type: "line",
           stack: "objects",
-          smooth: 0.25,
+          smooth: 0.2,
           symbol: "none",
-          lineStyle: { width: 2.5, color: "#36cfc9" },
+          lineStyle: { width: 2.2, color: "#36cfc9" },
           itemStyle: { color: "#36cfc9" },
-          areaStyle: { color: "rgba(54, 207, 201, 0.52)" },
+          areaStyle: { color: "rgba(54, 207, 201, 0.48)" },
           emphasis: { focus: "series" },
           data: visible.map((row) => row.active_satellites),
         },
@@ -223,50 +253,44 @@
     });
   }
 
-  function loadStylesheet(path) {
-    if (document.querySelector(`link[data-narrative-styles="${path}"]`)) {
-      return Promise.resolve();
+  function loadDependencies() {
+    if (window.SpaceDebrisDeps) {
+      return Promise.all([
+        window.SpaceDebrisDeps.loadECharts(),
+        window.SpaceDebrisDeps.loadScrollama(),
+        window.SpaceDebrisDeps.loadStylesheet(ASSETS.styles),
+      ]);
     }
 
-    return new Promise((resolve, reject) => {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = new URL(path, document.baseURI).href;
-      link.dataset.narrativeStyles = path;
-      link.addEventListener("load", resolve, { once: true });
-      link.addEventListener(
-        "error",
-        () => reject(new Error(`Unable to load ${path}`)),
-        { once: true }
-      );
-      document.head.append(link);
-    });
-  }
-
-  function loadScript(path, globalName) {
-    if (window[globalName]) {
-      return Promise.resolve();
+    function loadFallbackScript(src, globalName) {
+      if (window[globalName]) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.addEventListener("load", resolve, { once: true });
+        script.addEventListener(
+          "error",
+          () => reject(new Error(`Unable to load ${src}`)),
+          { once: true }
+        );
+        document.head.append(script);
+      });
     }
 
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = path;
-      script.async = true;
-      script.crossOrigin = "anonymous";
-      script.addEventListener("load", resolve, { once: true });
-      script.addEventListener(
-        "error",
-        () => reject(new Error(`Unable to load ${path}`)),
-        { once: true }
-      );
-      document.head.append(script);
-    });
+    return Promise.all([
+      loadFallbackScript(ASSETS.echarts, "echarts"),
+      loadFallbackScript(ASSETS.scrollama, "scrollama"),
+    ]);
   }
 
   function rowAtOrBefore(yearly, year) {
     return yearly
-      .filter((row) => row.year <= year)
-      .sort((left, right) => right.year - left.year)[0];
+      .filter((row) => Number(row.year) <= year)
+      .sort((left, right) => Number(right.year) - Number(left.year))[0];
   }
 
   function getStageStat(yearly, stageId) {
@@ -274,15 +298,27 @@
     if (!stage) {
       return "";
     }
-    const startRow = rowAtOrBefore(yearly, stage.start);
+    const baselineYear = stageId === "collision" ? stage.start - 1 : stage.start;
+    const startRow = rowAtOrBefore(yearly, baselineYear);
     const endRow = rowAtOrBefore(yearly, stage.end);
     if (!startRow || !endRow) {
       return "";
     }
     const startTotal =
       Number(startRow.active_satellites) + Number(startRow.debris_count);
-    const endTotal = Number(endRow.active_satellites) + Number(endRow.debris_count);
-    return `${formatNumber(startTotal)} → ${formatNumber(endTotal)} tracked objects`;
+    const endTotal =
+      Number(endRow.active_satellites) + Number(endRow.debris_count);
+    return `${startRow.year}–${endRow.year}: ${formatNumber(startTotal)} → ${formatNumber(endTotal)} tracked objects`;
+  }
+
+  function populateAllStepStats() {
+    state.root.querySelectorAll(".narrative-step").forEach((element) => {
+      const stageId = element.dataset.stage;
+      const stepStat = element.querySelector(".narrative-step-stat");
+      if (stepStat && stageId) {
+        stepStat.textContent = getStageStat(state.yearly, stageId);
+      }
+    });
   }
 
   function setStage(stageId) {
@@ -299,30 +335,16 @@
     state.chart.setOption(option, true);
 
     const stageIndex = Object.keys(STAGES).indexOf(stageId);
-    const endRow = rowAtOrBefore(state.yearly, stage.end);
-    const startRow = rowAtOrBefore(state.yearly, stage.start);
     const stageCount = state.root.querySelector("#narrative-stage-count");
     const stageTitle = state.root.querySelector("#narrative-stage-title");
     const stageSummary = state.root.querySelector("#narrative-stage-summary");
     const statusText = state.root.querySelector("#narrative-status-text");
     const chartElement = state.root.querySelector("#narrative-chart");
-    const totalAtEnd =
-      Number(endRow.active_satellites) + Number(endRow.debris_count);
-    const totalAtStart =
-      Number(startRow.active_satellites) + Number(startRow.debris_count);
 
     stageCount.textContent = `${String(stageIndex + 1).padStart(2, "0")} / 03`;
     stageTitle.textContent = stage.title;
     stageSummary.textContent = stage.summary;
-    const activeStep = state.root.querySelector(
-      `.narrative-step[data-stage="${stageId}"]`
-    );
-    const stepStat = activeStep.querySelector(".narrative-step-stat");
-    stepStat.textContent = getStageStat(state.yearly, stageId);
-    statusText.textContent =
-      stage.start === stage.end
-        ? `${stage.end}: ${formatNumber(totalAtEnd)} tracked objects`
-        : `${stage.start}–${stage.end}: ${formatNumber(totalAtStart)} → ${formatNumber(totalAtEnd)} tracked objects`;
+    statusText.textContent = getStageStat(state.yearly, stageId);
     chartElement.setAttribute(
       "aria-label",
       `Stacked area chart of debris and active satellites from 1957 to ${stage.end}`
@@ -344,7 +366,7 @@
       .scrollama()
       .setup({
         step: ".narrative-step",
-        offset: 0.58,
+        offset: 0.55,
         progress: false,
       })
       .onStepEnter(({ element }) => setStage(element.dataset.stage));
@@ -397,15 +419,14 @@
     }
 
     const [, yearly, events] = await Promise.all([
-      loadScript(ASSETS.echarts, "echarts"),
+      loadDependencies(),
       fetchJSON(ASSETS.yearlyData),
       fetchJSON(ASSETS.events),
-      loadScript(ASSETS.scrollama, "scrollama"),
-      loadStylesheet(ASSETS.styles),
     ]);
 
     state.yearly = yearly;
     state.events = events;
+    populateAllStepStats();
     state.chart = window.echarts.init(root.querySelector("#narrative-chart"));
     setupScrollama();
     setStage("early");
