@@ -58,8 +58,16 @@
 }
 
 .dashboard-summary-label {
+  display: block;
   color: var(--dashboard-muted);
   font-size: 0.76rem;
+}
+
+.dashboard-summary-note {
+  display: block;
+  margin-top: 0.25rem;
+  color: rgba(154, 168, 191, 0.78);
+  font-size: 0.68rem;
 }
 
 .dashboard-toolbar {

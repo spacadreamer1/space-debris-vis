@@ -106,21 +106,73 @@
     return [Number(x.toFixed(3)), Number(y.toFixed(3)), Number(z.toFixed(3))];
   }
 
-  function buildEquatorialRing(radius, segments = 96) {
+  function buildEquatorialRing(radius, segments = 96, latDeg = 0) {
     const pts = [];
+    const latRad = (latDeg * Math.PI) / 180;
+    const z = radius * Math.sin(latRad);
+    const r = radius * Math.cos(latRad);
     for (let i = 0; i <= segments; i += 1) {
       const theta = (i / segments) * Math.PI * 2;
       pts.push([
-        Number((radius * Math.cos(theta)).toFixed(3)),
-        Number((radius * Math.sin(theta)).toFixed(3)),
-        0,
+        Number((r * Math.cos(theta)).toFixed(3)),
+        Number((r * Math.sin(theta)).toFixed(3)),
+        Number(z.toFixed(3)),
       ]);
     }
     return pts;
   }
 
+  function buildMeridianRing(radius, lonDeg, segments = 72) {
+    const pts = [];
+    const lonRad = (lonDeg * Math.PI) / 180;
+    const cosL = Math.cos(lonRad);
+    const sinL = Math.sin(lonRad);
+    for (let i = 0; i <= segments; i += 1) {
+      const phi = (i / segments) * Math.PI * 2;
+      const r = radius * Math.cos(phi);
+      pts.push([
+        Number((r * cosL).toFixed(3)),
+        Number((r * sinL).toFixed(3)),
+        Number((radius * Math.sin(phi)).toFixed(3)),
+      ]);
+    }
+    return pts;
+  }
+
+  const EARTH_LATITUDE_RINGS = [-60, -30, 0, 30, 60].map((lat) => ({
+    lat,
+    points: buildEquatorialRing(1.0, 64, lat),
+  }));
+  const EARTH_MERIDIAN_RINGS = [0, 30, 60, 90, 120, 150].map((lon) =>
+    buildMeridianRing(1.0, lon, 64)
+  );
   const LEO_RING_POINTS = buildEquatorialRing(altitudeToRadius(2000));
   const GEO_RING_POINTS = buildEquatorialRing(altitudeToRadius(35786));
+
+  function buildAltitudeBins(objects, minAlt, maxAlt, binCount = 24) {
+    const span = Math.max(1, maxAlt - minAlt);
+    const step = span / binCount;
+    const bins = Array.from({ length: binCount }, (_, idx) => {
+      const lo = minAlt + idx * step;
+      const hi = lo + step;
+      return {
+        label: `${formatNumber(Math.round(lo))}–${formatNumber(Math.round(hi))} km`,
+        debris: 0,
+        active: 0,
+      };
+    });
+
+    for (const obj of objects) {
+      const rawIdx = Math.floor((obj.altitude_km - minAlt) / step);
+      const idx = Math.max(0, Math.min(binCount - 1, rawIdx));
+      if (isActiveObject(obj)) {
+        bins[idx].active += 1;
+      } else {
+        bins[idx].debris += 1;
+      }
+    }
+    return bins;
+  }
 
   function enrichObjects(rawList) {
     return rawList.map((item, idx) => ({
@@ -274,23 +326,46 @@
       }
     }
 
+    const bins = buildAltitudeBins(
+      state.filtered,
+      state.range[0],
+      state.range[1],
+      24
+    );
+
     chart.setOption(
       {
         animationDuration: 300,
         legend: {
           top: 6,
           left: 0,
+          data: ["Debris & defunct", "Active satellites"],
           textStyle: { color: "#c3cde0", fontSize: 12 },
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: { top: 48, right: 26, bottom: 48, left: 68 },
+        grid: [
+          { top: 48, left: 68, right: "26%", bottom: 48 },
+          { top: 48, left: "77%", right: 20, bottom: 48 },
+        ],
         tooltip: {
           trigger: "item",
           backgroundColor: "rgba(11, 14, 20, 0.94)",
           borderColor: "rgba(230, 236, 248, 0.16)",
           textStyle: { color: "#e6ecf8" },
           formatter(params) {
+            if (params.seriesType === "bar") {
+              const bin = bins[params.dataIndex];
+              if (!bin) {
+                return "";
+              }
+              return [
+                `<strong>Altitude shell: ${escapeHtml(bin.label)}</strong>`,
+                `Debris &amp; defunct: ${formatNumber(bin.debris)}`,
+                `Active satellites: ${formatNumber(bin.active)}`,
+                `<span style="color:#9aa8bf">Total in shell: ${formatNumber(bin.debris + bin.active)}</span>`,
+              ].join("<br>");
+            }
             const obj = params.data && params.data.obj;
             if (!obj) {
               return "";
@@ -326,34 +401,64 @@
             borderColor: "rgba(54, 207, 201, 0.7)",
           },
         },
-        xAxis: {
-          type: "value",
-          name: "Inclination (°)",
-          nameLocation: "middle",
-          nameGap: 30,
-          min: 0,
-          max: 150,
-          axisLabel: { color: "#9aa8bf" },
-          nameTextStyle: { color: "#9aa8bf" },
-          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
-          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
-        },
-        yAxis: {
-          type: "value",
-          name: "Altitude (km)",
-          nameLocation: "middle",
-          nameGap: 48,
-          min: state.range[0],
-          max: state.range[1],
-          nameTextStyle: { color: "#9aa8bf" },
-          axisLabel: { color: "#9aa8bf", formatter: formatAltitudeTick },
-          axisLine: { show: false },
-          splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
-        },
+        xAxis: [
+          {
+            gridIndex: 0,
+            type: "value",
+            name: "Inclination (°)",
+            nameLocation: "middle",
+            nameGap: 30,
+            min: 0,
+            max: 150,
+            axisLabel: { color: "#9aa8bf" },
+            nameTextStyle: { color: "#9aa8bf" },
+            axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+            splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+          },
+          {
+            gridIndex: 1,
+            type: "value",
+            name: "Shell count",
+            nameLocation: "middle",
+            nameGap: 30,
+            min: 0,
+            splitNumber: 3,
+            axisLabel: { color: "#9aa8bf", fontSize: 10 },
+            nameTextStyle: { color: "#9aa8bf", fontSize: 11 },
+            axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+            splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+          },
+        ],
+        yAxis: [
+          {
+            gridIndex: 0,
+            type: "value",
+            name: "Altitude (km)",
+            nameLocation: "middle",
+            nameGap: 48,
+            min: state.range[0],
+            max: state.range[1],
+            nameTextStyle: { color: "#9aa8bf" },
+            axisLabel: { color: "#9aa8bf", formatter: formatAltitudeTick },
+            axisLine: { show: false },
+            splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
+          },
+          {
+            gridIndex: 1,
+            type: "category",
+            data: bins.map((bin) => bin.label),
+            axisLabel: { show: false },
+            axisTick: { show: false },
+            axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.14)" } },
+            splitLine: { show: false },
+          },
+        ],
         series: [
           {
             name: "Debris & defunct",
             type: "scatter",
+            xAxisIndex: 0,
+            yAxisIndex: 0,
             symbolSize: 6,
             large: true,
             largeThreshold: 2000,
@@ -367,6 +472,8 @@
           {
             name: "Active satellites",
             type: "scatter",
+            xAxisIndex: 0,
+            yAxisIndex: 0,
             symbolSize: 6,
             large: true,
             largeThreshold: 2000,
@@ -375,6 +482,29 @@
             emphasis: {
               scale: 1.8,
               itemStyle: { borderColor: "#e6ecf8", borderWidth: 1.2 },
+            },
+          },
+          {
+            name: "Debris & defunct",
+            type: "bar",
+            xAxisIndex: 1,
+            yAxisIndex: 1,
+            stack: "density",
+            barCategoryGap: "10%",
+            data: bins.map((bin) => bin.debris),
+            itemStyle: { color: "rgba(255, 120, 117, 0.78)" },
+          },
+          {
+            name: "Active satellites",
+            type: "bar",
+            xAxisIndex: 1,
+            yAxisIndex: 1,
+            stack: "density",
+            barCategoryGap: "10%",
+            data: bins.map((bin) => bin.active),
+            itemStyle: {
+              color: "rgba(54, 207, 201, 0.78)",
+              borderRadius: [0, 3, 3, 0],
             },
           },
         ],
@@ -472,22 +602,45 @@
           {
             name: "Earth Core",
             type: "scatter3D",
-            symbolSize: 38,
+            symbolSize: 32,
             silent: true,
             data: [[0, 0, 0]],
             itemStyle: {
               color: "#1890ff",
-              opacity: 0.35,
+              opacity: 0.22,
             },
           },
+          ...EARTH_LATITUDE_RINGS.map(({ lat, points }) => ({
+            name: `Earth lat ${lat}`,
+            type: "line3D",
+            silent: true,
+            data: points,
+            lineStyle: {
+              color:
+                lat === 0
+                  ? "rgba(24, 144, 255, 0.52)"
+                  : "rgba(24, 144, 255, 0.24)",
+              width: lat === 0 ? 1.4 : 0.9,
+            },
+          })),
+          ...EARTH_MERIDIAN_RINGS.map((points, idx) => ({
+            name: `Earth lon ${idx}`,
+            type: "line3D",
+            silent: true,
+            data: points,
+            lineStyle: {
+              color: "rgba(24, 144, 255, 0.22)",
+              width: 0.9,
+            },
+          })),
           {
             name: "LEO boundary (2,000 km)",
             type: "line3D",
             silent: true,
             data: LEO_RING_POINTS,
             lineStyle: {
-              color: "rgba(54, 207, 201, 0.25)",
-              width: 1,
+              color: "rgba(54, 207, 201, 0.3)",
+              width: 1.1,
             },
           },
           {
@@ -496,8 +649,8 @@
             silent: true,
             data: GEO_RING_POINTS,
             lineStyle: {
-              color: "rgba(230, 236, 248, 0.2)",
-              width: 1,
+              color: "rgba(230, 236, 248, 0.24)",
+              width: 1.1,
             },
           },
           {

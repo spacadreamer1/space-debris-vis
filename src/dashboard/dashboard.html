@@ -12,6 +12,7 @@
     <div class="dashboard-summary" aria-live="polite">
       <span class="dashboard-summary-value" id="dashboard-visible-count">Loading…</span>
       <span class="dashboard-summary-label" id="dashboard-summary-label">sampled in-orbit objects</span>
+      <span class="dashboard-summary-note">~10% stratified sample of 35,052 in-orbit objects</span>
     </div>
   </header>
 
@@ -56,23 +57,23 @@
     <article class="dashboard-card dashboard-card-scatter">
       <div class="dashboard-card-heading">
         <div>
-          <h3>View 1 · Orbital Altitude vs. Inclination</h3>
-          <p>Use the top-right brush tool to drag-select a band and cross-filter Views 2 &amp; 3.</p>
+          <h3>View 1 · Orbital Altitude vs. Inclination &amp; Shell Density</h3>
+          <p>Drag-brush the scatter plot to cross-filter Views 2 &amp; 3; right histogram reveals exact altitude shell peaks without overplotting.</p>
         </div>
       </div>
       <div
         class="dashboard-chart"
         id="dashboard-scatter"
         role="img"
-        aria-label="Scatter plot of orbital altitude and inclination"
+        aria-label="Scatter plot of orbital altitude and inclination with marginal altitude density histogram"
       ></div>
     </article>
 
     <article class="dashboard-card dashboard-card-orbit">
       <div class="dashboard-card-heading">
         <div>
-          <h3>View 2 · 3D Orbital Shell Point Cloud</h3>
-          <p>Earth at center with LEO (inner ring) &amp; GEO (outer equatorial belt). Drag to rotate, scroll to zoom.</p>
+          <h3>View 2 · 3D Orbital Shell Geometry</h3>
+          <p>Earth wireframe with LEO &amp; GEO equatorial belts for 3D spatial structure (use Views 1 &amp; 3 for exact counts).</p>
         </div>
       </div>
       <div

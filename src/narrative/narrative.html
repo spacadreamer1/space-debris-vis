@@ -16,7 +16,14 @@
   <div class="narrative-scrolly">
     <aside class="narrative-graphic" aria-label="Animated orbital object history">
       <div class="narrative-graphic-header">
-        <span class="narrative-stage-count" id="narrative-stage-count">01 / 03</span>
+        <div class="narrative-graphic-top">
+          <span class="narrative-stage-count" id="narrative-stage-count">01 / 03</span>
+          <div class="narrative-mode-switch" role="group" aria-label="Chart encoding mode">
+            <button class="narrative-mode-btn is-active" type="button" data-mode="stacked" aria-pressed="true">Stacked</button>
+            <button class="narrative-mode-btn" type="button" data-mode="separate" aria-pressed="false">Separate</button>
+            <button class="narrative-mode-btn" type="button" data-mode="orbit" aria-pressed="false">By Orbit</button>
+          </div>
+        </div>
         <h3 class="narrative-stage-title" id="narrative-stage-title">
           A quiet orbit begins
         </h3>
@@ -33,7 +40,7 @@
         aria-label="Stacked area chart of debris and active satellites from 1957 to 1990"
       ></div>
 
-      <div class="narrative-legend" aria-label="Chart legend">
+      <div class="narrative-legend" id="narrative-legend" aria-label="Chart legend">
         <span class="narrative-legend-item">
           <span class="narrative-legend-swatch narrative-legend-swatch-debris"></span>
           Debris &amp; defunct objects

@@ -42,6 +42,8 @@
     scroller: null,
     yearly: [],
     events: [],
+    stageId: "early",
+    mode: "stacked",
     resizeFrame: null,
   };
 
@@ -103,7 +105,110 @@
     ];
   }
 
-  function buildChartOption(yearly, events, stageId) {
+  function buildSeriesForMode(visible, mode, markAreaData, markLineData) {
+    const commonMarkers = {
+      markArea: {
+        silent: true,
+        itemStyle: { color: "rgba(255, 120, 117, 0.1)" },
+        data: markAreaData,
+      },
+      markLine: {
+        silent: true,
+        symbol: ["none", "none"],
+        lineStyle: { color: "#ffb3b1", type: "dashed", width: 1.2 },
+        label: {
+          color: "#ffb3b1",
+          fontSize: 11,
+          fontWeight: 700,
+          backgroundColor: "rgba(11, 14, 20, 0.72)",
+          padding: [2, 5],
+          borderRadius: 4,
+        },
+        data: markLineData,
+      },
+    };
+
+    if (mode === "orbit") {
+      return [
+        {
+          name: "LEO (<2,000 km)",
+          type: "line",
+          stack: "orbits",
+          smooth: 0.2,
+          symbol: "none",
+          lineStyle: { width: 2.2, color: "#36cfc9" },
+          itemStyle: { color: "#36cfc9" },
+          areaStyle: { color: "rgba(54, 207, 201, 0.45)" },
+          emphasis: { focus: "series" },
+          data: visible.map((row) => row.leo_count),
+          ...commonMarkers,
+        },
+        {
+          name: "MEO (2k–35k km)",
+          type: "line",
+          stack: "orbits",
+          smooth: 0.2,
+          symbol: "none",
+          lineStyle: { width: 2, color: "#69b1ff" },
+          itemStyle: { color: "#69b1ff" },
+          areaStyle: { color: "rgba(105, 177, 255, 0.45)" },
+          emphasis: { focus: "series" },
+          data: visible.map((row) => row.meo_count),
+        },
+        {
+          name: "GEO (≥35k km)",
+          type: "line",
+          stack: "orbits",
+          smooth: 0.2,
+          symbol: "none",
+          lineStyle: { width: 2, color: "#ffd666" },
+          itemStyle: { color: "#ffd666" },
+          areaStyle: { color: "rgba(255, 214, 102, 0.48)" },
+          emphasis: { focus: "series" },
+          data: visible.map((row) => row.geo_count),
+        },
+      ];
+    }
+
+    const isStacked = mode !== "separate";
+    return [
+      {
+        name: "Debris & defunct",
+        type: "line",
+        ...(isStacked ? { stack: "objects" } : {}),
+        smooth: 0.2,
+        symbol: "none",
+        lineStyle: { width: 2.4, color: "#ff7875" },
+        itemStyle: { color: "#ff7875" },
+        areaStyle: {
+          color: isStacked
+            ? "rgba(255, 120, 117, 0.48)"
+            : "rgba(255, 120, 117, 0.14)",
+        },
+        emphasis: { focus: "series" },
+        data: visible.map((row) => row.debris_count),
+        ...commonMarkers,
+      },
+      {
+        name: "Active satellites",
+        type: "line",
+        ...(isStacked ? { stack: "objects" } : {}),
+        smooth: 0.2,
+        symbol: "none",
+        lineStyle: { width: 2.4, color: "#36cfc9" },
+        itemStyle: { color: "#36cfc9" },
+        areaStyle: {
+          color: isStacked
+            ? "rgba(54, 207, 201, 0.48)"
+            : "rgba(54, 207, 201, 0.14)",
+        },
+        emphasis: { focus: "series" },
+        data: visible.map((row) => row.active_satellites),
+      },
+    ];
+  }
+
+  function buildChartOption(yearly, events, stageId, mode = "stacked") {
     const stage = STAGES[stageId] || STAGES.early;
     const visible = yearly
       .map((row) => ({ ...row, year: Number(row.year) }))
@@ -134,11 +239,13 @@
       },
     }));
 
+    const series = buildSeriesForMode(visible, mode, markAreaData, markLineData);
+
     return {
       animation: true,
-      animationDuration: 750,
+      animationDuration: 650,
       animationEasing: "cubicOut",
-      color: ["#ff7875", "#36cfc9"],
+      color: mode === "orbit" ? ["#36cfc9", "#69b1ff", "#ffd666"] : ["#ff7875", "#36cfc9"],
       grid: {
         top: 40,
         right: 44,
@@ -196,51 +303,7 @@
         axisLine: { show: false },
         splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
       },
-      series: [
-        {
-          name: "Debris & defunct",
-          type: "line",
-          stack: "objects",
-          smooth: 0.2,
-          symbol: "none",
-          lineStyle: { width: 2.2, color: "#ff7875" },
-          itemStyle: { color: "#ff7875" },
-          areaStyle: { color: "rgba(255, 120, 117, 0.48)" },
-          emphasis: { focus: "series" },
-          data: visible.map((row) => row.debris_count),
-          markArea: {
-            silent: true,
-            itemStyle: { color: "rgba(255, 120, 117, 0.1)" },
-            data: markAreaData,
-          },
-          markLine: {
-            silent: true,
-            symbol: ["none", "none"],
-            lineStyle: { color: "#ffb3b1", type: "dashed", width: 1.2 },
-            label: {
-              color: "#ffb3b1",
-              fontSize: 11,
-              fontWeight: 700,
-              backgroundColor: "rgba(11, 14, 20, 0.72)",
-              padding: [2, 5],
-              borderRadius: 4,
-            },
-            data: markLineData,
-          },
-        },
-        {
-          name: "Active satellites",
-          type: "line",
-          stack: "objects",
-          smooth: 0.2,
-          symbol: "none",
-          lineStyle: { width: 2.2, color: "#36cfc9" },
-          itemStyle: { color: "#36cfc9" },
-          areaStyle: { color: "rgba(54, 207, 201, 0.48)" },
-          emphasis: { focus: "series" },
-          data: visible.map((row) => row.active_satellites),
-        },
-      ],
+      series,
     };
   }
 
@@ -321,13 +384,49 @@
     });
   }
 
+  function updateLegendForMode(mode) {
+    const legend = state.root && state.root.querySelector("#narrative-legend");
+    if (!legend) {
+      return;
+    }
+    if (mode === "orbit") {
+      legend.innerHTML = [
+        '<span class="narrative-legend-item"><span class="narrative-legend-swatch narrative-legend-swatch-leo"></span>LEO (&lt;2,000 km)</span>',
+        '<span class="narrative-legend-item"><span class="narrative-legend-swatch narrative-legend-swatch-meo"></span>MEO (2k–35k km)</span>',
+        '<span class="narrative-legend-item"><span class="narrative-legend-swatch narrative-legend-swatch-geo"></span>GEO (≥35k km)</span>',
+      ].join("");
+    } else {
+      legend.innerHTML = [
+        '<span class="narrative-legend-item"><span class="narrative-legend-swatch narrative-legend-swatch-debris"></span>Debris &amp; defunct objects</span>',
+        '<span class="narrative-legend-item"><span class="narrative-legend-swatch narrative-legend-swatch-active"></span>Active satellites</span>',
+      ].join("");
+    }
+  }
+
+  function setMode(mode) {
+    if (!["stacked", "separate", "orbit"].includes(mode)) {
+      return;
+    }
+    state.mode = mode;
+    if (state.root) {
+      state.root.querySelectorAll(".narrative-mode-btn").forEach((btn) => {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+    updateLegendForMode(mode);
+    setStage(state.stageId);
+  }
+
   function setStage(stageId) {
     const stage = STAGES[stageId];
     if (!stage || !state.chart) {
       return;
     }
+    state.stageId = stageId;
 
-    const option = buildChartOption(state.yearly, state.events, stageId);
+    const option = buildChartOption(state.yearly, state.events, stageId, state.mode);
     option.animation = !(
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -427,9 +526,12 @@
     state.yearly = yearly;
     state.events = events;
     populateAllStepStats();
+    root.querySelectorAll(".narrative-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
     state.chart = window.echarts.init(root.querySelector("#narrative-chart"));
     setupScrollama();
-    setStage("early");
+    setMode("stacked");
     window.addEventListener("resize", onResize, { passive: true });
     state.mounted = true;
   }
@@ -459,6 +561,7 @@
     buildChartOption,
     mount,
     setStage,
+    setMode,
     destroy,
   });
 
