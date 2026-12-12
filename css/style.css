@@ -1,15 +1,34 @@
 :root {
-  --bg-space: #0b0e14;
-  --bg-panel: rgba(20, 26, 38, 0.8);
-  --bg-panel-solid: #141a26;
-  --border-subtle: rgba(230, 236, 248, 0.13);
-  --text-primary: #e6ecf8;
-  --text-secondary: #c3cde0;
-  --text-muted: #9aa8bf;
+  /* Core Space Palette */
+  --bg-space: #070a10;
+  --bg-space-elevated: #0d121d;
+  --bg-panel: rgba(16, 22, 34, 0.78);
+  --bg-panel-solid: #111827;
+  --bg-control: rgba(255, 255, 255, 0.04);
+
+  /* Chrome & Hairline Borders (decoupled from data colors) */
+  --border-subtle: rgba(226, 232, 240, 0.1);
+  --border-strong: rgba(226, 232, 240, 0.22);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Text Hierarchy */
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b9bb4;
+
+  /* Data Encoding Palette (reserved for visual marks) */
   --hazard-red: #ff4d4f;
   --hazard-coral: #ff7875;
   --active-blue: #1890ff;
   --active-cyan: #36cfc9;
+
+  /* UI Chrome Accent */
+  --ui-accent: #e2e8f0;
+  --ui-accent-soft: rgba(226, 232, 240, 0.12);
 
   /* Backward-compatible aliases */
   --background-color: var(--bg-space);
@@ -31,20 +50,145 @@ html {
 body {
   margin: 0;
   background-color: var(--bg-space);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(24, 144, 255, 0.12), transparent 60%),
+    radial-gradient(circle at 85% 28%, rgba(255, 120, 117, 0.06), transparent 42%),
+    linear-gradient(rgba(226, 232, 240, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 232, 240, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 72px 72px, 72px 72px;
+  background-attachment: fixed, fixed, scroll, scroll;
   color: var(--text-primary);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Sticky Top Navigation */
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(7, 10, 16, 0.78);
+  backdrop-filter: blur(16px);
+}
+
+.site-nav-inner {
+  width: min(100% - 2rem, 80rem);
+  margin-inline: auto;
+  height: 3.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.site-brand-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--active-cyan);
+  box-shadow: 0 0 0.75rem rgba(54, 207, 201, 0.75);
+}
+
+.site-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.site-link {
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.site-link:hover,
+.site-link:focus-visible {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.site-meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+}
+
 main {
-  width: min(100% - 2rem, 78rem);
+  width: min(100% - 2rem, 80rem);
   margin-inline: auto;
 }
 
 section {
-  padding-block: 3rem;
+  padding-block: 2.5rem;
+  scroll-margin-top: 3.75rem;
+}
+
+/* Martini Glass Section Bridge */
+.section-bridge {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 1.5rem 0.5rem;
+}
+
+.section-bridge-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+}
+
+.section-bridge-label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Footer */
+.site-footer {
+  margin-top: 3rem;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(7, 10, 16, 0.7);
+}
+
+.site-footer-inner {
+  width: min(100% - 2rem, 80rem);
+  margin-inline: auto;
+  padding-block: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.site-footer-mono {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
 }
 
 .visually-hidden {
@@ -68,6 +212,12 @@ p {
 
 p {
   color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .site-meta {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

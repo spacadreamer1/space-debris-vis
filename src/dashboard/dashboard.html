@@ -1,44 +1,57 @@
 <div class="dashboard-shell">
   <header class="dashboard-header">
     <div>
-      <p class="dashboard-kicker">Reader-driven exploration</p>
+      <p class="dashboard-kicker">02 · Reader-Driven Explorer</p>
       <h2 class="dashboard-title">Explore the Crowded Orbit</h2>
       <p class="dashboard-intro">
         Filter by orbital shell or brush any altitude–inclination region to link
-        the 2D scatter plot, 3D orbital point cloud, and country breakdown.
-        Click any object mark for full orbital parameters and decay estimates.
+        the 2D scatter plot, shell density histogram, 3D orbital geometry, and
+        country breakdown. Click any object mark for orbital parameters and
+        decay estimates.
       </p>
     </div>
     <div class="dashboard-summary" aria-live="polite">
       <span class="dashboard-summary-value" id="dashboard-visible-count">Loading…</span>
       <span class="dashboard-summary-label" id="dashboard-summary-label">sampled in-orbit objects</span>
-      <span class="dashboard-summary-note">~10% stratified sample of 35,052 in-orbit objects</span>
+      <span class="dashboard-summary-note">~10% stratified sample · 35,052 in-orbit</span>
     </div>
   </header>
 
   <div class="dashboard-toolbar" role="group" aria-label="Dashboard filters">
-    <div class="dashboard-presets" role="group" aria-label="Orbit regime presets">
-      <button class="dashboard-preset is-active" type="button" data-preset="leo">LEO (100–2,000 km)</button>
-      <button class="dashboard-preset" type="button" data-preset="meo">MEO (2k–35k km)</button>
-      <button class="dashboard-preset" type="button" data-preset="geo">GEO (35k–42k km)</button>
-      <button class="dashboard-preset" type="button" data-preset="all">All Orbits</button>
+    <div class="dashboard-toolbar-top">
+      <div class="dashboard-presets" role="group" aria-label="Orbit regime presets">
+        <button class="dashboard-preset is-active" type="button" data-preset="leo">LEO · 100–2k km</button>
+        <button class="dashboard-preset" type="button" data-preset="meo">MEO · 2k–35k km</button>
+        <button class="dashboard-preset" type="button" data-preset="geo">GEO · 35k–42k km</button>
+        <button class="dashboard-preset" type="button" data-preset="all">All Orbits</button>
+      </div>
+      <div class="dashboard-actions">
+        <span class="dashboard-brush-pill" id="dashboard-brush-pill" hidden></span>
+        <button class="dashboard-reset" id="dashboard-reset" type="button">Reset filters</button>
+      </div>
     </div>
 
     <div class="dashboard-sliders">
       <label class="dashboard-control">
-        <span>Minimum altitude</span>
+        <span class="dashboard-control-row">
+          <span>Min altitude</span>
+          <output id="dashboard-altitude-min-value" for="dashboard-altitude-min">100 km</output>
+        </span>
         <input id="dashboard-altitude-min" type="range" min="100" max="42000" step="50" value="100">
-        <output id="dashboard-altitude-min-value" for="dashboard-altitude-min">100 km</output>
       </label>
 
       <label class="dashboard-control">
-        <span>Maximum altitude</span>
+        <span class="dashboard-control-row">
+          <span>Max altitude</span>
+          <output id="dashboard-altitude-max-value" for="dashboard-altitude-max">2,000 km</output>
+        </span>
         <input id="dashboard-altitude-max" type="range" min="100" max="42000" step="50" value="2000">
-        <output id="dashboard-altitude-max-value" for="dashboard-altitude-max">2,000 km</output>
       </label>
 
       <label class="dashboard-control dashboard-control-select">
-        <span>Object class</span>
+        <span class="dashboard-control-row">
+          <span>Object class</span>
+        </span>
         <select id="dashboard-category-filter">
           <option value="all">All tracked objects</option>
           <option value="debris">Debris &amp; defunct only</option>
@@ -46,19 +59,33 @@
         </select>
       </label>
     </div>
-
-    <div class="dashboard-actions">
-      <span class="dashboard-brush-pill" id="dashboard-brush-pill" hidden></span>
-      <button class="dashboard-reset" id="dashboard-reset" type="button">Reset filters</button>
-    </div>
   </div>
 
   <div class="dashboard-grid">
     <article class="dashboard-card dashboard-card-scatter">
       <div class="dashboard-card-heading">
         <div>
-          <h3>View 1 · Orbital Altitude vs. Inclination &amp; Shell Density</h3>
-          <p>Drag-brush the scatter plot to cross-filter all views; hover any row on the right histogram to inspect exact shell counts.</p>
+          <span class="dashboard-view-tag">VIEW 01</span>
+          <h3>Orbital Altitude vs. Inclination &amp; Shell Density</h3>
+          <p>Enable brush to drag-select a band and cross-filter all views; hover any histogram row on the right for shell totals.</p>
+        </div>
+        <div class="dashboard-brush-controls" role="group" aria-label="Scatter brush tools">
+          <button
+            class="dashboard-tool-btn"
+            id="dashboard-brush-toggle"
+            type="button"
+            aria-pressed="false"
+          >
+            Brush region
+          </button>
+          <button
+            class="dashboard-tool-btn dashboard-tool-btn-ghost"
+            id="dashboard-brush-clear"
+            type="button"
+            hidden
+          >
+            Clear brush
+          </button>
         </div>
       </div>
       <div class="dashboard-scatter-split">
@@ -80,12 +107,13 @@
     <article class="dashboard-card dashboard-card-orbit">
       <div class="dashboard-card-heading">
         <div>
-          <h3>View 2 · 3D Orbital Shell Geometry</h3>
-          <p>Earth wireframe with LEO &amp; GEO equatorial belts for 3D spatial structure (use Views 1 &amp; 3 for exact counts).</p>
+          <span class="dashboard-view-tag">VIEW 02</span>
+          <h3>3D Orbital Shell Geometry</h3>
+          <p>Earth wireframe with LEO &amp; GEO equatorial belts for spatial structure (use Views 1 &amp; 3 for exact counts).</p>
         </div>
       </div>
       <div
-        class="dashboard-chart"
+        class="dashboard-chart dashboard-chart-orbit"
         id="dashboard-orbit"
         role="img"
         aria-label="Three-dimensional orbital point cloud"
@@ -95,8 +123,9 @@
     <article class="dashboard-card dashboard-card-country">
       <div class="dashboard-card-heading">
         <div>
-          <h3>View 3 · Country / Operator Breakdown</h3>
-          <p>Top 12 operators in the active selection (click a bar to filter by owner).</p>
+          <span class="dashboard-view-tag">VIEW 03</span>
+          <h3>Country / Operator Breakdown</h3>
+          <p>Top 12 operators in the active selection — click any bar to cross-filter by owner.</p>
         </div>
       </div>
       <div
@@ -122,7 +151,7 @@
         aria-label="Close details"
         data-dashboard-close
       >×</button>
-      <p class="dashboard-kicker">Details on demand</p>
+      <p class="dashboard-kicker">Telemetry · Details on demand</p>
       <h3 class="dashboard-modal-title" id="dashboard-modal-title">Object details</h3>
       <dl class="dashboard-details" id="dashboard-details"></dl>
     </section>

@@ -12,13 +12,27 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
   >
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="src/narrative/narrative.css">
   <link rel="stylesheet" href="src/dashboard/dashboard.css">
 </head>
 <body>
+  <header class="site-nav" aria-label="Primary navigation">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="#narrative">
+        <span class="site-brand-dot" aria-hidden="true"></span>
+        <span>LEO SAFETY MONITOR</span>
+      </a>
+      <nav class="site-links">
+        <a class="site-link" href="#narrative">01 · Briefing</a>
+        <a class="site-link" href="#dashboard">02 · Explorer</a>
+      </nav>
+      <span class="site-meta">SATCAT · 1957–2026</span>
+    </div>
+  </header>
+
   <main id="app">
     <section id="narrative" aria-labelledby="narrative-title">
       <h1 id="narrative-title" class="visually-hidden">
@@ -27,11 +41,24 @@
       <p>Loading the orbital safety briefing…</p>
     </section>
 
+    <div class="section-bridge" aria-hidden="true">
+      <span class="section-bridge-line"></span>
+      <span class="section-bridge-label">From Narrative to Exploration</span>
+      <span class="section-bridge-line"></span>
+    </div>
+
     <section id="dashboard" aria-labelledby="dashboard-title">
       <h2 id="dashboard-title" class="visually-hidden">Interactive Orbital Explorer</h2>
       <p>Loading the exploration panel…</p>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Crowded Low Earth Orbit · Space Debris &amp; Orbital Safety</span>
+      <span class="site-footer-mono">DATA: CELESTRAK SATCAT · EARTH-CENTERED CATALOGUE</span>
+    </div>
+  </footer>
 
   <script src="src/shared/dependencies.js"></script>
   <script src="src/narrative/narrative.js"></script>

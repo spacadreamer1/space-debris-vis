@@ -1,15 +1,60 @@
 <div class="narrative-shell">
   <header class="narrative-hero">
-    <p class="narrative-kicker">Orbital safety briefing</p>
-    <h2 class="narrative-heading">Crowded Low Earth Orbit</h2>
-    <p class="narrative-lede">
-      Since Sputnik 1 in 1957, Earth’s orbital environment has shifted from an
-      empty frontier to a congested highway—reshaped by two catastrophic
-      breakup events and a wave of commercial mega-constellations.
-    </p>
-    <div class="narrative-scroll-cue" aria-hidden="true">
-      <span class="narrative-scroll-line"></span>
-      <span class="narrative-scroll-label">Scroll to follow the curve</span>
+    <svg
+      class="narrative-orbit-emblem"
+      viewBox="0 0 420 420"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="210" cy="210" r="52" stroke="rgba(24,144,255,0.32)" stroke-width="1" />
+      <circle cx="210" cy="210" r="52" fill="url(#earthGlow)" />
+      <ellipse cx="210" cy="210" rx="105" ry="105" stroke="rgba(54,207,201,0.28)" stroke-width="1" stroke-dasharray="3 5" />
+      <ellipse cx="210" cy="210" rx="152" ry="72" transform="rotate(-24 210 210)" stroke="rgba(255,120,117,0.34)" stroke-width="1" />
+      <ellipse cx="210" cy="210" rx="194" ry="194" stroke="rgba(226,232,240,0.14)" stroke-width="1" stroke-dasharray="2 8" />
+      <circle cx="315" cy="210" r="3.5" fill="#36cfc9" />
+      <circle cx="122" cy="158" r="3.5" fill="#ff7875" />
+      <circle cx="288" cy="112" r="2.5" fill="#e2e8f0" />
+      <circle cx="152" cy="306" r="2.5" fill="#ff7875" />
+      <defs>
+        <radialGradient id="earthGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(194 194) rotate(45) scale(64)">
+          <stop stop-color="rgba(54,207,201,0.22)" />
+          <stop offset="1" stop-color="rgba(24,144,255,0.02)" />
+        </radialGradient>
+      </defs>
+    </svg>
+
+    <div class="narrative-hero-copy">
+      <p class="narrative-kicker">01 · Author-Driven Briefing</p>
+      <h2 class="narrative-heading">Crowded Low Earth Orbit</h2>
+      <p class="narrative-lede">
+        Since Sputnik 1 in 1957, Earth’s orbital environment has shifted from an
+        empty frontier to a congested highway—reshaped by two catastrophic
+        breakup events and a wave of commercial mega-constellations.
+      </p>
+
+      <div class="narrative-kpis" aria-label="Key orbital statistics">
+        <div class="narrative-kpi">
+          <span class="narrative-kpi-value">1957–2026</span>
+          <span class="narrative-kpi-label">70-year catalogue span</span>
+        </div>
+        <div class="narrative-kpi">
+          <span class="narrative-kpi-value">35,384</span>
+          <span class="narrative-kpi-label">Tracked objects in orbit</span>
+        </div>
+        <div class="narrative-kpi">
+          <span class="narrative-kpi-value narrative-kpi-cyan">84.5%</span>
+          <span class="narrative-kpi-label">Concentrated in LEO</span>
+        </div>
+        <div class="narrative-kpi">
+          <span class="narrative-kpi-value narrative-kpi-coral">+5,500</span>
+          <span class="narrative-kpi-label">2007 &amp; 2009 breakup debris</span>
+        </div>
+      </div>
+
+      <div class="narrative-scroll-cue" aria-hidden="true">
+        <span class="narrative-scroll-line"></span>
+        <span class="narrative-scroll-label">Scroll to follow the orbital history</span>
+      </div>
     </div>
   </header>
 
@@ -62,8 +107,10 @@
     <div class="narrative-steps">
       <article class="narrative-step" data-stage="early">
         <div class="narrative-step-card">
-          <span class="narrative-step-index">Stage 01</span>
-          <p class="narrative-step-period">1957–1990</p>
+          <div class="narrative-step-meta">
+            <span class="narrative-step-index">Stage 01</span>
+            <span class="narrative-step-period">1957–1990</span>
+          </div>
           <h3 class="narrative-step-title">Exploration leaves a first mark</h3>
           <p class="narrative-step-copy">
             Sputnik 1 opened the Space Age. Over the following decades, every
@@ -76,8 +123,10 @@
 
       <article class="narrative-step" data-stage="collision">
         <div class="narrative-step-card">
-          <span class="narrative-step-index">Stage 02</span>
-          <p class="narrative-step-period">2007 / 2009</p>
+          <div class="narrative-step-meta">
+            <span class="narrative-step-index">Stage 02</span>
+            <span class="narrative-step-period">2007 / 2009</span>
+          </div>
           <h3 class="narrative-step-title">Two events reshape the catalogue</h3>
           <p class="narrative-step-copy">
             The 2007 Fengyun-1C anti-satellite test and the 2009
@@ -91,8 +140,10 @@
 
       <article class="narrative-step" data-stage="present">
         <div class="narrative-step-card">
-          <span class="narrative-step-index">Stage 03</span>
-          <p class="narrative-step-period">2019–present</p>
+          <div class="narrative-step-meta">
+            <span class="narrative-step-index">Stage 03</span>
+            <span class="narrative-step-period">2019–present</span>
+          </div>
           <h3 class="narrative-step-title">A dense new LEO emerges</h3>
           <p class="narrative-step-copy">
             Mega-constellations such as Starlink have driven exponential growth

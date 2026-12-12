@@ -33,6 +33,7 @@
     category: "all",
     ownerFilter: null,
     brushRect: null, // { inc: [min, max], alt: [min, max] }
+    brushActive: false,
     previousFocus: null,
     sliderTimer: null,
     resizeFrame: null,
@@ -280,6 +281,11 @@
     minInput.value = String(Math.round(state.range[0]));
     maxInput.value = String(Math.round(state.range[1]));
 
+    const clearBtn = state.root.querySelector("#dashboard-brush-clear");
+    if (clearBtn) {
+      clearBtn.hidden = !state.brushRect;
+    }
+
     const tags = [];
     if (state.brushRect) {
       tags.push(
@@ -358,15 +364,12 @@
           },
         },
         toolbox: {
-          right: 8,
-          top: 0,
+          show: false,
           feature: {
             brush: {
               type: ["rect", "clear"],
-              title: { rect: "Brush region", clear: "Clear brush" },
             },
           },
-          iconStyle: { borderColor: "#36cfc9" },
         },
         brush: {
           xAxisIndex: 0,
@@ -565,6 +568,7 @@
 
     chart.setOption(
       {
+        backgroundColor: "transparent",
         tooltip: {
           backgroundColor: "rgba(11, 14, 20, 0.94)",
           borderColor: "rgba(230, 236, 248, 0.16)",
@@ -604,7 +608,7 @@
           boxDepth: 110,
           boxHeight: 110,
           show: false,
-          environment: "transparent",
+          environment: "none",
           viewControl: {
             autoRotate: true,
             autoRotateSpeed: 6,
@@ -960,12 +964,48 @@
       });
     });
 
+    const brushToggle = state.root.querySelector("#dashboard-brush-toggle");
+    const brushClear = state.root.querySelector("#dashboard-brush-clear");
+
+    if (brushToggle) {
+      brushToggle.addEventListener("click", () => {
+        state.brushActive = !state.brushActive;
+        brushToggle.classList.toggle("is-active", state.brushActive);
+        brushToggle.setAttribute("aria-pressed", String(state.brushActive));
+        if (state.charts.scatter) {
+          state.charts.scatter.dispatchAction({
+            type: "takeGlobalCursor",
+            key: "brush",
+            brushOption: {
+              brushType: state.brushActive ? "rect" : false,
+              brushMode: "single",
+            },
+          });
+        }
+      });
+    }
+
+    if (brushClear) {
+      brushClear.addEventListener("click", () => {
+        state.brushRect = null;
+        if (state.charts.scatter) {
+          state.charts.scatter.dispatchAction({ type: "brush", areas: [] });
+        }
+        renderAllViews(false);
+      });
+    }
+
     state.root
       .querySelector("#dashboard-reset")
       .addEventListener("click", () => {
         state.category = "all";
         state.ownerFilter = null;
         state.brushRect = null;
+        state.brushActive = false;
+        if (brushToggle) {
+          brushToggle.classList.remove("is-active");
+          brushToggle.setAttribute("aria-pressed", "false");
+        }
         categorySelect.value = "all";
         setRange(PRESETS.leo[0], PRESETS.leo[1]);
       });
