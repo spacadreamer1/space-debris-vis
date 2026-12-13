@@ -7,6 +7,9 @@
       "https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js",
     scrollama:
       "https://cdn.jsdelivr.net/npm/scrollama@3.2.0/build/scrollama.min.js",
+    three: "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+    orbitControls:
+      "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js",
   });
 
   const scriptPromises = new Map();
@@ -122,6 +125,15 @@
     return loadScript(CDN.scrollama, "scrollama");
   }
 
+  function loadThree() {
+    return loadScript(CDN.three, "THREE").then(() =>
+      loadScript(
+        CDN.orbitControls,
+        () => Boolean(window.THREE && window.THREE.OrbitControls)
+      )
+    );
+  }
+
   window.SpaceDebrisDeps = Object.freeze({
     CDN,
     loadScript,
@@ -129,5 +141,6 @@
     loadECharts,
     loadEChartsGL,
     loadScrollama,
+    loadThree,
   });
 })(window, document);

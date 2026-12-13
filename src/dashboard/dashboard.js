@@ -6,8 +6,6 @@
     styles: "src/dashboard/dashboard.css",
     data: "data/debris_sample.json",
     echarts: "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js",
-    echartsGl:
-      "https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js",
   });
 
   const PRESETS = Object.freeze({
@@ -27,13 +25,18 @@
     filtered: [],
     brushed: [],
     selectedIds: new Set(),
-    charts: { scatter: null, hist: null, orbit: null, country: null },
+    charts: { scatter: null, hist: null, country: null },
+    orbit3d: null,
+    orbitPlaying: true,
+    orbitFast: false,
     hasWebGL: true,
     range: [100, 2000],
     category: "all",
+    scatterMode: "points",
     ownerFilter: null,
     brushRect: null, // { inc: [min, max], alt: [min, max] }
     brushActive: false,
+    lockedObject: null,
     previousFocus: null,
     sliderTimer: null,
     resizeFrame: null,
@@ -72,84 +75,6 @@
     return obj.category === "Active Satellite";
   }
 
-  // Deterministic, independent pseudo-random unit hash in [0, 1).
-  function hashUnit(seed) {
-    let x = (seed | 0) ^ 0x6d2b79f5;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  }
-
-  function altitudeToRadius(altitudeKm) {
-    return 1.0 + Math.log10(1.0 + Math.max(altitudeKm, 0) / 350.0);
-  }
-
-  // Deterministic 3D spherical shell projection around Earth (radius = 1).
-  // Uses two independent hashes for RAAN and argument of latitude so objects
-  // distribute across realistic 3D orbital shells rather than a Lissajous curve.
-  function projectOrbit3D(obj) {
-    const seed = Number(obj.norad_id) || 1;
-    const raan = hashUnit(seed * 2654435761) * Math.PI * 2;
-    const argLat = hashUnit((seed * 2246822519) ^ 0x9e3779b9) * Math.PI * 2;
-    const incRad = (Number(obj.inclination_deg) || 0) * (Math.PI / 180);
-
-    const r = altitudeToRadius(obj.altitude_km);
-    const cosU = Math.cos(argLat);
-    const sinU = Math.sin(argLat);
-    const cosO = Math.cos(raan);
-    const sinO = Math.sin(raan);
-    const cosI = Math.cos(incRad);
-    const sinI = Math.sin(incRad);
-
-    const x = r * (cosO * cosU - sinO * sinU * cosI);
-    const y = r * (sinO * cosU + cosO * sinU * cosI);
-    const z = r * (sinU * sinI);
-    return [Number(x.toFixed(3)), Number(y.toFixed(3)), Number(z.toFixed(3))];
-  }
-
-  function buildEquatorialRing(radius, segments = 96, latDeg = 0) {
-    const pts = [];
-    const latRad = (latDeg * Math.PI) / 180;
-    const z = radius * Math.sin(latRad);
-    const r = radius * Math.cos(latRad);
-    for (let i = 0; i <= segments; i += 1) {
-      const theta = (i / segments) * Math.PI * 2;
-      pts.push([
-        Number((r * Math.cos(theta)).toFixed(3)),
-        Number((r * Math.sin(theta)).toFixed(3)),
-        Number(z.toFixed(3)),
-      ]);
-    }
-    return pts;
-  }
-
-  function buildMeridianRing(radius, lonDeg, segments = 72) {
-    const pts = [];
-    const lonRad = (lonDeg * Math.PI) / 180;
-    const cosL = Math.cos(lonRad);
-    const sinL = Math.sin(lonRad);
-    for (let i = 0; i <= segments; i += 1) {
-      const phi = (i / segments) * Math.PI * 2;
-      const r = radius * Math.cos(phi);
-      pts.push([
-        Number((r * cosL).toFixed(3)),
-        Number((r * sinL).toFixed(3)),
-        Number((radius * Math.sin(phi)).toFixed(3)),
-      ]);
-    }
-    return pts;
-  }
-
-  const EARTH_LATITUDE_RINGS = [-60, -30, 0, 30, 60].map((lat) => ({
-    lat,
-    points: buildEquatorialRing(1.0, 64, lat),
-  }));
-  const EARTH_MERIDIAN_RINGS = [0, 30, 60, 90, 120, 150].map((lon) =>
-    buildMeridianRing(1.0, lon, 64)
-  );
-  const LEO_RING_POINTS = buildEquatorialRing(altitudeToRadius(2000));
-  const GEO_RING_POINTS = buildEquatorialRing(altitudeToRadius(35786));
-
   function buildAltitudeBins(objects, minAlt, maxAlt, binCount = 24) {
     const span = Math.max(1, maxAlt - minAlt);
     const step = span / binCount;
@@ -182,7 +107,6 @@
     return rawList.map((item, idx) => ({
       ...item,
       _idx: idx,
-      _xyz: projectOrbit3D(item),
     }));
   }
 
@@ -205,11 +129,11 @@
   function loadDependencies() {
     if (window.SpaceDebrisDeps) {
       return Promise.all([
-        window.SpaceDebrisDeps.loadEChartsGL(),
+        window.SpaceDebrisDeps.loadECharts(),
+        window.SpaceDebrisDeps.loadThree(),
         window.SpaceDebrisDeps.loadStylesheet(ASSETS.styles),
       ]);
     }
-    // Sequential fallback if dependencies.js was not preloaded
     const load = (src) =>
       new Promise((resolve, reject) => {
         const s = document.createElement("script");
@@ -224,10 +148,7 @@
         );
         document.head.appendChild(s);
       });
-    const chain = window.echarts
-      ? Promise.resolve()
-      : load(ASSETS.echarts);
-    return chain.then(() => load(ASSETS.echartsGl));
+    return window.echarts ? Promise.resolve() : load(ASSETS.echarts);
   }
 
   function applyFilters() {
@@ -315,9 +236,182 @@
     });
   }
 
+  function buildDensityGrid(objects, minAlt, maxAlt, xBins = 30, yBins = 20) {
+    const incMax = 150;
+    const xStep = incMax / xBins;
+    const altSpan = Math.max(1, maxAlt - minAlt);
+    const yStep = altSpan / yBins;
+
+    const xLabels = Array.from({ length: xBins }, (_, i) => `${Math.round(i * xStep)}°`);
+    const yLabels = Array.from({ length: yBins }, (_, i) =>
+      formatAltitudeTick(minAlt + i * yStep)
+    );
+
+    const grid = new Map();
+    let maxCount = 1;
+
+    for (const obj of objects) {
+      const ix = Math.max(0, Math.min(xBins - 1, Math.floor(obj.inclination_deg / xStep)));
+      const iy = Math.max(0, Math.min(yBins - 1, Math.floor((obj.altitude_km - minAlt) / yStep)));
+      const key = `${ix}:${iy}`;
+      let cell = grid.get(key);
+      if (!cell) {
+        cell = {
+          ix,
+          iy,
+          debris: 0,
+          active: 0,
+          incLabel: `${Math.round(ix * xStep)}°–${Math.round((ix + 1) * xStep)}°`,
+          altLabel: `${formatNumber(Math.round(minAlt + iy * yStep))}–${formatNumber(Math.round(minAlt + (iy + 1) * yStep))} km`,
+        };
+        grid.set(key, cell);
+      }
+      if (isActiveObject(obj)) {
+        cell.active += 1;
+      } else {
+        cell.debris += 1;
+      }
+      const total = cell.debris + cell.active;
+      if (total > maxCount) {
+        maxCount = total;
+      }
+    }
+
+    const cells = Array.from(grid.values()).map((cell) => ({
+      value: [cell.ix, cell.iy, cell.debris + cell.active],
+      cell,
+    }));
+
+    return { xLabels, yLabels, cells, maxCount };
+  }
+
+  function renderDensityHeatmap(chart, compact) {
+    const { xLabels, yLabels, cells, maxCount } = buildDensityGrid(
+      state.filtered,
+      state.range[0],
+      state.range[1],
+      30,
+      20
+    );
+
+    chart.setOption(
+      {
+        animationDuration: 260,
+        grid: {
+          top: compact ? 42 : 48,
+          left: compact ? 52 : 68,
+          right: compact ? 12 : 18,
+          bottom: compact ? 42 : 48,
+        },
+        tooltip: {
+          trigger: "item",
+          backgroundColor: "rgba(11, 14, 20, 0.94)",
+          borderColor: "rgba(230, 236, 248, 0.16)",
+          textStyle: { color: "#e6ecf8" },
+          formatter(params) {
+            const c = params.data && params.data.cell;
+            if (!c) {
+              return "";
+            }
+            return [
+              `<strong>${escapeHtml(c.altLabel)} · ${escapeHtml(c.incLabel)}</strong>`,
+              `Debris &amp; defunct: ${formatNumber(c.debris)}`,
+              `Active satellites: ${formatNumber(c.active)}`,
+              `<span style="color:#9aa8bf">Cell total: ${formatNumber(c.debris + c.active)} objects</span>`,
+            ].join("<br>");
+          },
+        },
+        visualMap: {
+          type: "continuous",
+          min: 1,
+          max: Math.max(12, Math.round(maxCount * 0.6)),
+          orient: "horizontal",
+          left: 0,
+          top: 2,
+          itemWidth: 10,
+          itemHeight: compact ? 90 : 140,
+          text: ["Dense", "Sparse"],
+          textStyle: { color: "#9aa8bf", fontSize: 11 },
+          inRange: {
+            color: [
+              "#102442",
+              "#1d4ed8",
+              "#0ea5e9",
+              "#36cfc9",
+              "#fbbf24",
+              "#ff7875",
+            ],
+          },
+        },
+        xAxis: {
+          type: "category",
+          name: "Inclination (°)",
+          nameLocation: "middle",
+          nameGap: 30,
+          data: xLabels,
+          axisLabel: {
+            color: "#9aa8bf",
+            fontSize: compact ? 10 : 12,
+            interval: 5,
+          },
+          nameTextStyle: { color: "#9aa8bf" },
+          axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
+          splitArea: { show: false },
+        },
+        yAxis: {
+          type: "category",
+          name: "Altitude (km)",
+          nameLocation: "middle",
+          nameGap: compact ? 36 : 48,
+          data: yLabels,
+          axisLabel: {
+            color: "#9aa8bf",
+            fontSize: compact ? 10 : 12,
+            interval: 3,
+          },
+          nameTextStyle: { color: "#9aa8bf", fontSize: compact ? 11 : 12 },
+          axisLine: { show: false },
+          splitArea: { show: false },
+        },
+        series: [
+          {
+            name: "Orbital density",
+            type: "heatmap",
+            data: cells,
+            itemStyle: {
+              borderColor: "rgba(7, 10, 16, 0.45)",
+              borderWidth: 1,
+              borderRadius: 2,
+            },
+            emphasis: {
+              itemStyle: {
+                borderColor: "#ffffff",
+                borderWidth: 1.5,
+              },
+            },
+          },
+        ],
+      },
+      true
+    );
+
+    chart
+      .getDom()
+      .setAttribute(
+        "aria-label",
+        `2D orbital density heatmap of altitude and inclination across ${formatNumber(state.filtered.length)} objects`
+      );
+  }
+
   function renderScatter() {
     const chart = state.charts.scatter;
     if (!chart) {
+      return;
+    }
+
+    const compact = window.innerWidth <= 600;
+    if (state.scatterMode === "density") {
+      renderDensityHeatmap(chart, compact);
       return;
     }
 
@@ -335,7 +429,6 @@
       }
     }
 
-    const compact = window.innerWidth <= 600;
     chart.setOption(
       {
         animationDuration: 300,
@@ -368,7 +461,7 @@
               `${escapeHtml(obj.category)} · ${escapeHtml(obj.owner)}`,
               `Altitude: ${formatNumber(Math.round(obj.altitude_km))} km`,
               `Inclination: ${obj.inclination_deg.toFixed(1)}°`,
-              `<span style="color:#9aa8bf">Click for details</span>`,
+              `<span style="color:#9aa8bf">Click to lock target</span>`,
             ].join("<br>");
           },
         },
@@ -384,7 +477,7 @@
           xAxisIndex: 0,
           yAxisIndex: 0,
           inBrush: { opacity: 0.92 },
-          outOfBrush: { colorAlpha: 0.14 },
+          outOfBrush: { colorAlpha: 0.12 },
           brushStyle: {
             borderWidth: 1,
             color: "rgba(54, 207, 201, 0.12)",
@@ -423,27 +516,60 @@
           {
             name: "Debris & defunct",
             type: "scatter",
-            symbolSize: 6,
-            large: true,
-            largeThreshold: 2000,
+            symbolSize: compact ? 3.8 : 4.2,
             data: debrisPoints,
-            itemStyle: { color: "#ff7875", opacity: 0.72 },
+            itemStyle: { color: "#ff7875", opacity: 0.65 },
             emphasis: {
-              scale: 1.8,
-              itemStyle: { borderColor: "#e6ecf8", borderWidth: 1.2 },
+              scale: 2.0,
+              itemStyle: {
+                opacity: 1,
+                borderColor: "#e6ecf8",
+                borderWidth: 1.2,
+              },
             },
           },
           {
             name: "Active satellites",
             type: "scatter",
-            symbolSize: 6,
-            large: true,
-            largeThreshold: 2000,
+            symbolSize: compact ? 3.8 : 4.2,
             data: activePoints,
-            itemStyle: { color: "#36cfc9", opacity: 0.72 },
+            itemStyle: { color: "#36cfc9", opacity: 0.65 },
             emphasis: {
-              scale: 1.8,
-              itemStyle: { borderColor: "#e6ecf8", borderWidth: 1.2 },
+              scale: 2.0,
+              itemStyle: {
+                opacity: 1,
+                borderColor: "#e6ecf8",
+                borderWidth: 1.2,
+              },
+            },
+          },
+          {
+            name: "Locked target",
+            type: "scatter",
+            symbolSize: 13,
+            z: 20,
+            silent: true,
+            data:
+              state.lockedObject && state.selectedIds.has(state.lockedObject._idx)
+                ? [
+                    {
+                      value: [
+                        state.lockedObject.inclination_deg,
+                        state.lockedObject.altitude_km,
+                      ],
+                      obj: state.lockedObject,
+                    },
+                  ]
+                : [],
+            itemStyle: {
+              color: "#ffffff",
+              borderColor:
+                state.lockedObject && isActiveObject(state.lockedObject)
+                  ? "#36cfc9"
+                  : "#ff7875",
+              borderWidth: 2.5,
+              shadowBlur: 12,
+              shadowColor: "rgba(255, 255, 255, 0.75)",
             },
           },
         ],
@@ -570,174 +696,10 @@
   }
 
   function renderOrbit() {
-    const chart = state.charts.orbit;
-    if (!chart || !state.hasWebGL) {
+    if (!state.orbit3d || !state.hasWebGL) {
       return;
     }
-
-    const selectedDebris = [];
-    const selectedActive = [];
-    const dimmed = [];
-
-    for (const obj of state.objects) {
-      const point = {
-        value: obj._xyz,
-        obj,
-      };
-      if (state.selectedIds.has(obj._idx)) {
-        if (isActiveObject(obj)) {
-          selectedActive.push(point);
-        } else {
-          selectedDebris.push(point);
-        }
-      } else {
-        dimmed.push(point);
-      }
-    }
-
-    chart.setOption(
-      {
-        backgroundColor: "transparent",
-        tooltip: {
-          backgroundColor: "rgba(11, 14, 20, 0.94)",
-          borderColor: "rgba(230, 236, 248, 0.16)",
-          textStyle: { color: "#e6ecf8" },
-          formatter(params) {
-            const obj = params.data && params.data.obj;
-            if (!obj) {
-              return "";
-            }
-            return [
-              `<strong>${escapeHtml(obj.name)}</strong>`,
-              `${escapeHtml(obj.orbit)} · ${formatNumber(Math.round(obj.altitude_km))} km`,
-              `${escapeHtml(obj.category)} · ${escapeHtml(obj.owner)}`,
-            ].join("<br>");
-          },
-        },
-        xAxis3D: {
-          type: "value",
-          min: -3.2,
-          max: 3.2,
-          show: false,
-        },
-        yAxis3D: {
-          type: "value",
-          min: -3.2,
-          max: 3.2,
-          show: false,
-        },
-        zAxis3D: {
-          type: "value",
-          min: -3.2,
-          max: 3.2,
-          show: false,
-        },
-        grid3D: {
-          boxWidth: 110,
-          boxDepth: 110,
-          boxHeight: 110,
-          show: false,
-          environment: "none",
-          viewControl: {
-            autoRotate: true,
-            autoRotateSpeed: 6,
-            distance: 195,
-          },
-          light: {
-            main: { intensity: 1.15 },
-            ambient: { intensity: 0.4 },
-          },
-        },
-        series: [
-          {
-            name: "Earth Core",
-            type: "scatter3D",
-            symbolSize: 32,
-            silent: true,
-            data: [[0, 0, 0]],
-            itemStyle: {
-              color: "#1890ff",
-              opacity: 0.22,
-            },
-          },
-          ...EARTH_LATITUDE_RINGS.map(({ lat, points }) => ({
-            name: `Earth lat ${lat}`,
-            type: "line3D",
-            silent: true,
-            data: points,
-            lineStyle: {
-              color:
-                lat === 0
-                  ? "rgba(24, 144, 255, 0.52)"
-                  : "rgba(24, 144, 255, 0.24)",
-              width: lat === 0 ? 1.4 : 0.9,
-            },
-          })),
-          ...EARTH_MERIDIAN_RINGS.map((points, idx) => ({
-            name: `Earth lon ${idx}`,
-            type: "line3D",
-            silent: true,
-            data: points,
-            lineStyle: {
-              color: "rgba(24, 144, 255, 0.22)",
-              width: 0.9,
-            },
-          })),
-          {
-            name: "LEO boundary (2,000 km)",
-            type: "line3D",
-            silent: true,
-            data: LEO_RING_POINTS,
-            lineStyle: {
-              color: "rgba(54, 207, 201, 0.3)",
-              width: 1.1,
-            },
-          },
-          {
-            name: "GEO belt (35,786 km)",
-            type: "line3D",
-            silent: true,
-            data: GEO_RING_POINTS,
-            lineStyle: {
-              color: "rgba(230, 236, 248, 0.24)",
-              width: 1.1,
-            },
-          },
-          {
-            name: "Context",
-            type: "scatter3D",
-            symbolSize: 3,
-            silent: true,
-            data: dimmed,
-            itemStyle: { color: "#5c6d8a", opacity: 0.08 },
-          },
-          {
-            name: "Debris & defunct",
-            type: "scatter3D",
-            symbolSize: 4.5,
-            data: selectedDebris,
-            itemStyle: { color: "#ff7875", opacity: 0.85 },
-            emphasis: { label: { show: false } },
-          },
-          {
-            name: "Active satellites",
-            type: "scatter3D",
-            symbolSize: 4.5,
-            data: selectedActive,
-            itemStyle: { color: "#36cfc9", opacity: 0.85 },
-            emphasis: { label: { show: false } },
-          },
-        ],
-      },
-      true
-    );
-
-    chart
-      .getDom()
-      .setAttribute(
-        "aria-label",
-        `Three-dimensional orbital point cloud with ${formatNumber(state.selectedIds.size)} objects highlighted`
-      );
+    state.orbit3d.setSelection(state.selectedIds);
   }
 
   function renderCountry() {
@@ -825,9 +787,105 @@
     );
   }
 
+  function syncScatterLockedMarker() {
+    const chart = state.charts.scatter;
+    if (!chart || state.scatterMode !== "points") {
+      return;
+    }
+    const obj = state.lockedObject;
+    const active = obj && state.selectedIds.has(obj._idx);
+    chart.setOption({
+      series: [
+        {
+          name: "Locked target",
+          data: active
+            ? [{ value: [obj.inclination_deg, obj.altitude_km], obj }]
+            : [],
+          itemStyle: {
+            borderColor: obj && isActiveObject(obj) ? "#36cfc9" : "#ff7875",
+          },
+        },
+      ],
+    });
+  }
+
+  function updateInspectorUI() {
+    if (!state.root) {
+      return;
+    }
+    const bar = state.root.querySelector("#dashboard-inspector");
+    if (!bar) {
+      return;
+    }
+    const obj = state.lockedObject;
+    if (!obj) {
+      bar.hidden = true;
+      return;
+    }
+    const hazard = !isActiveObject(obj);
+    bar.classList.toggle("is-hazard", hazard);
+    state.root.querySelector("#dashboard-inspector-name").textContent =
+      obj.name || obj.id;
+    state.root.querySelector("#dashboard-inspector-meta").textContent =
+      `NORAD ${obj.norad_id} · ${obj.category} · ${obj.owner} · ${obj.orbit}`;
+
+    const chips = [
+      ["Altitude", `${formatNumber(Math.round(obj.altitude_km))} km`],
+      [
+        "Perigee / Apogee",
+        `${formatNumber(Math.round(obj.perigee_km))} / ${formatNumber(Math.round(obj.apogee_km))} km`,
+      ],
+      ["Inclination", `${obj.inclination_deg.toFixed(1)}°`],
+      ["Velocity", `${obj.velocity_kms.toFixed(2)} km/s`],
+      ["Decay Est.", obj.decay_estimate],
+    ];
+    state.root.querySelector("#dashboard-inspector-metrics").innerHTML = chips
+      .map(
+        ([label, val]) =>
+          `<div class="dashboard-inspector-chip"><span>${escapeHtml(label)}</span><strong>${escapeHtml(val)}</strong></div>`
+      )
+      .join("");
+    bar.hidden = false;
+  }
+
+  function lockObject(obj) {
+    if (!obj) {
+      return;
+    }
+    if (state.lockedObject && state.lockedObject._idx === obj._idx) {
+      unlockObject();
+      return;
+    }
+    state.lockedObject = obj;
+    if (state.orbit3d) {
+      state.orbit3d.highlightOrbitTrack(obj._idx);
+    }
+    syncScatterLockedMarker();
+    updateInspectorUI();
+  }
+
+  function unlockObject() {
+    if (!state.lockedObject) {
+      return;
+    }
+    state.lockedObject = null;
+    if (state.orbit3d) {
+      state.orbit3d.clearTrack();
+    }
+    syncScatterLockedMarker();
+    updateInspectorUI();
+  }
+
   function renderAllViews(includeScatter = true) {
     applyFilters();
+    if (
+      state.lockedObject &&
+      !state.selectedIds.has(state.lockedObject._idx)
+    ) {
+      state.lockedObject = null;
+    }
     updateSummaryUI();
+    updateInspectorUI();
     if (includeScatter) {
       renderScatter();
     }
@@ -899,7 +957,7 @@
   }
 
   function bindChartEvents() {
-    const { scatter, orbit, country } = state.charts;
+    const { scatter, country } = state.charts;
 
     scatter.on("brushEnd", (params) => {
       const area = params.areas && params.areas[0];
@@ -926,17 +984,9 @@
 
     scatter.on("click", (params) => {
       if (params.data && params.data.obj) {
-        showDetails(params.data.obj);
+        lockObject(params.data.obj);
       }
     });
-
-    if (orbit && state.hasWebGL) {
-      orbit.on("click", (params) => {
-        if (params.data && params.data.obj) {
-          showDetails(params.data.obj);
-        }
-      });
-    }
 
     country.on("click", (params) => {
       const clickedOwner = params.name;
@@ -996,8 +1046,33 @@
     const brushToggle = state.root.querySelector("#dashboard-brush-toggle");
     const brushClear = state.root.querySelector("#dashboard-brush-clear");
 
+    function setScatterMode(mode) {
+      if (mode !== "points" && mode !== "density") {
+        return;
+      }
+      state.scatterMode = mode;
+      state.root.querySelectorAll("[data-scatter-mode]").forEach((btn) => {
+        const active = btn.dataset.scatterMode === mode;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      if (mode === "density" && state.brushActive && brushToggle) {
+        state.brushActive = false;
+        brushToggle.classList.remove("is-active");
+        brushToggle.setAttribute("aria-pressed", "false");
+      }
+      renderScatter();
+    }
+
+    state.root.querySelectorAll("[data-scatter-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setScatterMode(btn.dataset.scatterMode));
+    });
+
     if (brushToggle) {
       brushToggle.addEventListener("click", () => {
+        if (state.scatterMode !== "points") {
+          setScatterMode("points");
+        }
         state.brushActive = !state.brushActive;
         brushToggle.classList.toggle("is-active", state.brushActive);
         brushToggle.setAttribute("aria-pressed", String(state.brushActive));
@@ -1024,6 +1099,61 @@
       });
     }
 
+    state.root.querySelectorAll("[data-orbit-cam]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.root.querySelectorAll("[data-orbit-cam]").forEach((el) => {
+          const active = el === btn;
+          el.classList.toggle("is-active", active);
+          el.setAttribute("aria-pressed", String(active));
+        });
+        if (state.orbit3d) {
+          state.orbit3d.setCameraPreset(btn.dataset.orbitCam);
+        }
+      });
+    });
+
+    const playBtn = state.root.querySelector("#dashboard-orbit-play");
+    if (playBtn) {
+      playBtn.addEventListener("click", () => {
+        state.orbitPlaying = !state.orbitPlaying;
+        playBtn.textContent = state.orbitPlaying ? "Pause" : "Play";
+        playBtn.classList.toggle("is-active", !state.orbitPlaying);
+        playBtn.setAttribute("aria-pressed", String(state.orbitPlaying));
+        if (state.orbit3d) {
+          state.orbit3d.setPlaying(state.orbitPlaying);
+        }
+      });
+    }
+
+    const speedBtn = state.root.querySelector("#dashboard-orbit-speed");
+    if (speedBtn) {
+      speedBtn.addEventListener("click", () => {
+        state.orbitFast = !state.orbitFast;
+        speedBtn.textContent = state.orbitFast ? "5×" : "1×";
+        speedBtn.classList.toggle("is-active", state.orbitFast);
+        speedBtn.setAttribute("aria-pressed", String(state.orbitFast));
+        if (state.orbit3d) {
+          state.orbit3d.setSpeed(state.orbitFast ? 5 : 1);
+        }
+      });
+    }
+
+    const inspectorMore = state.root.querySelector("#dashboard-inspector-more");
+    if (inspectorMore) {
+      inspectorMore.addEventListener("click", () => {
+        if (state.lockedObject) {
+          showDetails(state.lockedObject);
+        }
+      });
+    }
+
+    const inspectorClear = state.root.querySelector(
+      "#dashboard-inspector-clear"
+    );
+    if (inspectorClear) {
+      inspectorClear.addEventListener("click", unlockObject);
+    }
+
     state.root
       .querySelector("#dashboard-reset")
       .addEventListener("click", () => {
@@ -1031,9 +1161,13 @@
         state.ownerFilter = null;
         state.brushRect = null;
         state.brushActive = false;
+        state.lockedObject = null;
         if (brushToggle) {
           brushToggle.classList.remove("is-active");
           brushToggle.setAttribute("aria-pressed", "false");
+        }
+        if (state.orbit3d) {
+          state.orbit3d.clearTrack();
         }
         categorySelect.value = "all";
         setRange(PRESETS.leo[0], PRESETS.leo[1]);
@@ -1045,12 +1179,14 @@
   }
 
   function onKeyDown(event) {
-    if (
-      event.key === "Escape" &&
-      state.root &&
-      !state.root.querySelector("#dashboard-modal").hidden
-    ) {
+    if (event.key !== "Escape" || !state.root) {
+      return;
+    }
+    const modal = state.root.querySelector("#dashboard-modal");
+    if (modal && !modal.hidden) {
       closeDetails();
+    } else if (state.lockedObject) {
+      unlockObject();
     }
   }
 
@@ -1062,6 +1198,9 @@
           chart.resize();
         }
       });
+      if (state.orbit3d) {
+        state.orbit3d.resize();
+      }
       if (state.mounted) {
         renderScatter();
         renderAltitudeHist();
@@ -1115,7 +1254,14 @@
       if (!gl) {
         throw new Error("WebGL is unavailable in this browser.");
       }
-      state.charts.orbit = window.echarts.init(orbitContainer);
+      if (!window.Orbit3DView) {
+        throw new Error("Orbit3DView module is unavailable.");
+      }
+      state.orbit3d = window.Orbit3DView.create(orbitContainer, {
+        onSelect: lockObject,
+        onClearSelect: unlockObject,
+      });
+      state.orbit3d.setObjects(state.objects);
       state.hasWebGL = true;
     } catch (err) {
       state.hasWebGL = false;
@@ -1141,7 +1287,11 @@
         chart.dispose();
       }
     });
-    state.charts = { scatter: null, hist: null, orbit: null, country: null };
+    if (state.orbit3d) {
+      state.orbit3d.dispose();
+      state.orbit3d = null;
+    }
+    state.charts = { scatter: null, hist: null, country: null };
     state.mounted = false;
   }
 

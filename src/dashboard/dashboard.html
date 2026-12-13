@@ -69,7 +69,11 @@
           <h3>Orbital Altitude vs. Inclination &amp; Shell Density</h3>
           <p>Enable brush to drag-select a band and cross-filter all views; hover any histogram row on the right for shell totals.</p>
         </div>
-        <div class="dashboard-brush-controls" role="group" aria-label="Scatter brush tools">
+        <div class="dashboard-brush-controls" role="group" aria-label="View 1 tools">
+          <div class="dashboard-view-switch" role="group" aria-label="View 1 encoding mode">
+            <button class="dashboard-mini-btn is-active" type="button" data-scatter-mode="points" aria-pressed="true">Points</button>
+            <button class="dashboard-mini-btn" type="button" data-scatter-mode="density" aria-pressed="false">Density</button>
+          </div>
           <button
             class="dashboard-tool-btn"
             id="dashboard-brush-toggle"
@@ -104,19 +108,49 @@
       </div>
     </article>
 
+    <section
+      class="dashboard-inspector"
+      id="dashboard-inspector"
+      aria-live="polite"
+      aria-label="Locked orbital object telemetry"
+      hidden
+    >
+      <div class="dashboard-inspector-head">
+        <span class="dashboard-inspector-badge" id="dashboard-inspector-badge">LOCKED TARGET</span>
+        <strong class="dashboard-inspector-name" id="dashboard-inspector-name">—</strong>
+        <span class="dashboard-inspector-meta" id="dashboard-inspector-meta">—</span>
+      </div>
+      <div class="dashboard-inspector-metrics" id="dashboard-inspector-metrics"></div>
+      <div class="dashboard-inspector-actions">
+        <button class="dashboard-tool-btn" id="dashboard-inspector-more" type="button">Full details</button>
+        <button class="dashboard-tool-btn dashboard-tool-btn-ghost" id="dashboard-inspector-clear" type="button">× Unlock</button>
+      </div>
+    </section>
+
     <article class="dashboard-card dashboard-card-orbit">
       <div class="dashboard-card-heading">
         <div>
-          <span class="dashboard-view-tag">VIEW 02</span>
+          <span class="dashboard-view-tag">VIEW 02 · LIVE 3D</span>
           <h3>3D Orbital Shell Geometry</h3>
-          <p>Earth wireframe with LEO &amp; GEO equatorial belts for spatial structure (use Views 1 &amp; 3 for exact counts).</p>
+          <p>Keplerian motion with LEO &amp; GEO belts — click any object to trace its full 3D orbit ring.</p>
+        </div>
+        <div class="dashboard-orbit-controls" role="group" aria-label="3D view controls">
+          <div class="dashboard-orbit-cams" role="group" aria-label="Camera presets">
+            <button class="dashboard-mini-btn is-active" type="button" data-orbit-cam="overview" aria-pressed="true">Overview</button>
+            <button class="dashboard-mini-btn" type="button" data-orbit-cam="polar" aria-pressed="false">Polar</button>
+            <button class="dashboard-mini-btn" type="button" data-orbit-cam="equatorial" aria-pressed="false">Equatorial</button>
+          </div>
+          <div class="dashboard-orbit-playback" role="group" aria-label="Orbital playback">
+            <button class="dashboard-mini-btn" id="dashboard-orbit-play" type="button" aria-pressed="true">Pause</button>
+            <button class="dashboard-mini-btn" id="dashboard-orbit-speed" type="button" aria-pressed="false">1×</button>
+          </div>
         </div>
       </div>
       <div
         class="dashboard-chart dashboard-chart-orbit"
         id="dashboard-orbit"
         role="img"
-        aria-label="Three-dimensional orbital point cloud"
+        aria-label="Interactive Three.js 3D Earth globe and orbital shells"
       ></div>
     </article>
 
