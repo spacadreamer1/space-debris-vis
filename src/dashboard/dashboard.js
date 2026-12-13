@@ -29,6 +29,7 @@
     orbit3d: null,
     orbitPlaying: true,
     orbitFast: false,
+    panelExpanded: false,
     hasWebGL: true,
     range: [100, 2000],
     category: "all",
@@ -409,7 +410,7 @@
       return;
     }
 
-    const compact = window.innerWidth <= 600;
+    const compact = chart.getWidth() < 460 || window.innerWidth <= 600;
     if (state.scatterMode === "density") {
       renderDensityHeatmap(chart, compact);
       return;
@@ -626,15 +627,18 @@
       });
     }
 
-    const stackedHist = window.innerWidth <= 928;
+    const stackedHist = window.innerWidth <= 980;
+    const scatterCompact =
+      (state.charts.scatter && state.charts.scatter.getWidth() < 460) ||
+      window.innerWidth <= 600;
     chart.setOption(
       {
         animationDuration: 220,
         grid: {
-          top: stackedHist ? 14 : 48,
-          left: stackedHist ? 46 : 10,
-          right: 16,
-          bottom: stackedHist ? 38 : 48,
+          top: stackedHist ? 14 : scatterCompact ? 42 : 48,
+          left: stackedHist ? 46 : 6,
+          right: 12,
+          bottom: stackedHist ? 38 : scatterCompact ? 42 : 48,
         },
         tooltip: {
           trigger: "axis",
@@ -761,7 +765,7 @@
           itemWidth: 10,
           itemHeight: 10,
         },
-        grid: { top: 30, right: 20, bottom: 26, left: 68 },
+        grid: { top: 24, right: 16, bottom: 22, left: 50 },
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
@@ -772,13 +776,13 @@
         xAxis: {
           type: "value",
           min: 0,
-          axisLabel: { color: "#9aa8bf" },
+          axisLabel: { color: "#9aa8bf", fontSize: 10 },
           splitLine: { lineStyle: { color: "rgba(230, 236, 248, 0.08)" } },
         },
         yAxis: {
           type: "category",
           data: top.map(([owner]) => owner),
-          axisLabel: { color: "#c3cde0" },
+          axisLabel: { color: "#c3cde0", fontSize: 10, interval: 0 },
           axisLine: { lineStyle: { color: "rgba(230, 236, 248, 0.2)" } },
         },
         series,
@@ -1138,6 +1142,23 @@
       });
     }
 
+    const togglePanelBtn = state.root.querySelector("#dashboard-toggle-panel");
+    if (togglePanelBtn) {
+      togglePanelBtn.addEventListener("click", () => {
+        state.panelExpanded = !state.panelExpanded;
+        const shell = state.root.querySelector(".dashboard-shell");
+        if (shell) {
+          shell.classList.toggle("is-3d-expanded", state.panelExpanded);
+        }
+        togglePanelBtn.textContent = state.panelExpanded
+          ? "Show 2D"
+          : "Expand 3D";
+        togglePanelBtn.classList.toggle("is-active", state.panelExpanded);
+        togglePanelBtn.setAttribute("aria-pressed", String(state.panelExpanded));
+        onResize();
+      });
+    }
+
     const inspectorMore = state.root.querySelector("#dashboard-inspector-more");
     if (inspectorMore) {
       inspectorMore.addEventListener("click", () => {
@@ -1187,6 +1208,19 @@
       closeDetails();
     } else if (state.lockedObject) {
       unlockObject();
+    }
+  }
+
+  function onModeChange(event) {
+    const mode = event.detail && event.detail.mode;
+    if (state.orbit3d) {
+      state.orbit3d.setPlaying(mode === "explorer" && state.orbitPlaying);
+    }
+    if (mode === "explorer") {
+      // Wait one frame for container unhiding before resizing WebGL & ECharts
+      window.requestAnimationFrame(() => {
+        onResize();
+      });
     }
   }
 
@@ -1262,6 +1296,10 @@
         onClearSelect: unlockObject,
       });
       state.orbit3d.setObjects(state.objects);
+      const isExplorer =
+        window.SpaceDebrisRouter &&
+        window.SpaceDebrisRouter.getMode() === "explorer";
+      state.orbit3d.setPlaying(isExplorer && state.orbitPlaying);
       state.hasWebGL = true;
     } catch (err) {
       state.hasWebGL = false;
@@ -1274,6 +1312,7 @@
 
     document.addEventListener("keydown", onKeyDown);
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("space-debris:modechange", onModeChange);
     state.mounted = true;
   }
 
@@ -1282,6 +1321,7 @@
     window.cancelAnimationFrame(state.resizeFrame);
     document.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("resize", onResize);
+    window.removeEventListener("space-debris:modechange", onModeChange);
     Object.values(state.charts).forEach((chart) => {
       if (chart) {
         chart.dispose();

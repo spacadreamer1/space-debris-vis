@@ -106,11 +106,15 @@ body {
 .site-links {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
+  padding: 0.18rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: rgba(16, 22, 34, 0.72);
 }
 
 .site-link {
-  padding: 0.32rem 0.75rem;
+  padding: 0.3rem 0.8rem;
   border-radius: 999px;
   color: var(--text-muted);
   text-decoration: none;
@@ -124,6 +128,12 @@ body {
 .site-link:focus-visible {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.06);
+}
+
+.site-link.is-active {
+  background: rgba(226, 232, 240, 0.16);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .site-meta {
@@ -141,6 +151,36 @@ main {
 section {
   padding-block: 2.5rem;
   scroll-margin-top: 3.75rem;
+}
+
+section[hidden] {
+  display: none !important;
+}
+
+/* Full-bleed Cockpit Mode for 02 · 3D Explorer on Desktop */
+body[data-mode="explorer"] .site-nav-inner {
+  width: calc(100% - 2rem);
+  max-width: none;
+}
+
+body[data-mode="explorer"] main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+body[data-mode="explorer"] #dashboard {
+  padding: 0;
+}
+
+@media (min-width: 981px) {
+  body[data-mode="explorer"] {
+    overflow: hidden;
+  }
+
+  body[data-mode="explorer"] .site-footer {
+    display: none;
+  }
 }
 
 /* Martini Glass Section Bridge */

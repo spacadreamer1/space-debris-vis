@@ -22,17 +22,18 @@ space-debris-vis/
 │   └── test_data_process.py    # Unit tests for data processing
 └── src/
     ├── shared/
-    │   └── dependencies.js     # Deduplicated, sequential CDN script loader
+    │   ├── dependencies.js     # Deduplicated, sequential CDN script loader
+    │   └── router.js           # Dual-mode SPA router (#briefing <-> #explorer)
     ├── narrative/
     │   ├── narrative.html      # Scrollytelling DOM markup
     │   ├── narrative.css       # Scrollytelling styles
     │   ├── narrative.js        # Scrollama controller & animated ECharts
     │   └── narrative.test.js   # Narrative module unit tests
     └── dashboard/
-        ├── dashboard.html      # Multi-view interactive explorer markup
-        ├── dashboard.css       # Dashboard styles (60/40 asymmetric grid)
+        ├── dashboard.html      # 62/38 3D-dominant explorer cockpit markup
+        ├── dashboard.css       # Explorer cockpit styles & Expand 3D mode
         ├── orbit3d.js          # Three.js live Keplerian 3D orbital globe engine
-        └── dashboard.js        # Linked 2D scatter/heatmap, histogram, bar chart & telemetry bar
+        └── dashboard.js        # Linked 2D scatter/heatmap, histogram, bar chart & telemetry HUD
 ```
 
 ## Local Development
@@ -70,23 +71,25 @@ python -m unittest discover -s scripts -p "test_*.py" -v
 
 ## Interactive Features
 
-1. **Author-Driven Scrollytelling**: Three scroll- and click-navigable phases
-   (1957–1990, 2007/2009, 2019–present) with zero-baseline area/line charts
-   (`Stacked` / `Separate` / `By Orbit` modes), stage stepper (`← 01 02 03 →`),
-   and event annotations.
-2. **Reader-Driven Multi-View Dashboard**:
-   - **View 1**: Orbital Altitude vs. Inclination scatter plot with `Points` /
-     `Density` (2D heatmap) toggle, rectangular brushing (`brushEnd`), and an
-     aligned 24-bin horizontal altitude shell density histogram.
-   - **View 2**: Live Three.js 3D orbital globe with real world coastlines
-     (`world-atlas@2/land-110m.json`), Keplerian orbital motion (`Pause / 1× / 5×`),
-     camera presets (`Overview / Polar / Equatorial`), true Z-buffer occlusion,
-     and screen-space Earth-occluded picking.
-   - **View 3**: Stacked Country / Operator breakdown bar chart (click-to-filter).
+1. **Author-Driven Scrollytelling (`#briefing`)**: Three scroll- and
+   click-navigable phases (1957–1990, 2007/2009, 2019–present) with
+   zero-baseline area/line charts (`Stacked` / `Separate` / `By Orbit` modes),
+   stage stepper (`← 01 02 03 →`), event annotations, and a direct
+   `Launch 3D Orbital Explorer →` transition.
+2. **Reader-Driven 3D Cockpit (`#explorer`)**: Full-viewport (`100vh`)
+   **62% / 38%** layout with `Expand 3D` / `Show 2D` toggle:
+   - **3D Stage (62% Left)**: Live Three.js 3D orbital globe with real world
+     coastlines (`world-atlas@2/land-110m.json`), Keplerian orbital motion
+     (`Pause / 1× / 5×`), camera presets (`Overview / Polar / Equatorial`),
+     true Z-buffer occlusion, and screen-space Earth-occluded picking.
+   - **Linked 2D Views (38% Right)**: View 1 (Altitude × Inclination scatter
+     with `Points` / `Density` heatmap toggle, rectangular brushing, and
+     24-bin altitude histogram) + View 3 (Top 12 Country / Operator stacked
+     bars, click-to-filter).
    - **Zero-Occlusion Focus + Context & Details-on-Demand**: Clicking any object
-     in View 1 or View 2 locks its 3D orbit ring, dims other satellites, and
-     opens a horizontal Target Telemetry Bar with on-demand full modal expansion
-     (click again or press `Esc` to unlock).
+     in View 1 or 3D locks its orbit ring, dims other satellites, and opens a
+     floating Target Telemetry HUD with on-demand full modal expansion (click
+     again or press `Esc` to unlock).
 
 ## GitHub Pages Deployment
 

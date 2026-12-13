@@ -1,40 +1,16 @@
 <div class="dashboard-shell">
-  <header class="dashboard-header">
-    <div>
-      <p class="dashboard-kicker">02 · Reader-Driven Explorer</p>
-      <h2 class="dashboard-title">Explore the Crowded Orbit</h2>
-      <p class="dashboard-intro">
-        Filter by orbital shell or brush any altitude–inclination region to link
-        the 2D scatter plot, shell density histogram, 3D orbital geometry, and
-        country breakdown. Click any object mark for orbital parameters and
-        decay estimates.
-      </p>
-    </div>
-    <div class="dashboard-summary" aria-live="polite">
-      <span class="dashboard-summary-value" id="dashboard-visible-count">Loading…</span>
-      <span class="dashboard-summary-label" id="dashboard-summary-label">sampled in-orbit objects</span>
-      <span class="dashboard-summary-note">~10% stratified sample · 35,052 in-orbit</span>
-    </div>
-  </header>
-
-  <div class="dashboard-toolbar" role="group" aria-label="Dashboard filters">
-    <div class="dashboard-toolbar-top">
-      <div class="dashboard-presets" role="group" aria-label="Orbit regime presets">
-        <button class="dashboard-preset is-active" type="button" data-preset="leo">LEO · 100–2k km</button>
-        <button class="dashboard-preset" type="button" data-preset="meo">MEO · 2k–35k km</button>
-        <button class="dashboard-preset" type="button" data-preset="geo">GEO · 35k–42k km</button>
-        <button class="dashboard-preset" type="button" data-preset="all">All Orbits</button>
-      </div>
-      <div class="dashboard-actions">
-        <span class="dashboard-brush-pill" id="dashboard-brush-pill" hidden></span>
-        <button class="dashboard-reset" id="dashboard-reset" type="button">Reset filters</button>
-      </div>
+  <div class="dashboard-toolbar" role="group" aria-label="Explorer filters">
+    <div class="dashboard-presets" role="group" aria-label="Orbit regime presets">
+      <button class="dashboard-preset is-active" type="button" data-preset="leo">LEO</button>
+      <button class="dashboard-preset" type="button" data-preset="meo">MEO</button>
+      <button class="dashboard-preset" type="button" data-preset="geo">GEO</button>
+      <button class="dashboard-preset" type="button" data-preset="all">All</button>
     </div>
 
     <div class="dashboard-sliders">
       <label class="dashboard-control">
         <span class="dashboard-control-row">
-          <span>Min altitude</span>
+          <span>Min</span>
           <output id="dashboard-altitude-min-value" for="dashboard-altitude-min">100 km</output>
         </span>
         <input id="dashboard-altitude-min" type="range" min="100" max="42000" step="50" value="100">
@@ -42,98 +18,58 @@
 
       <label class="dashboard-control">
         <span class="dashboard-control-row">
-          <span>Max altitude</span>
+          <span>Max</span>
           <output id="dashboard-altitude-max-value" for="dashboard-altitude-max">2,000 km</output>
         </span>
         <input id="dashboard-altitude-max" type="range" min="100" max="42000" step="50" value="2000">
       </label>
 
       <label class="dashboard-control dashboard-control-select">
-        <span class="dashboard-control-row">
-          <span>Object class</span>
-        </span>
-        <select id="dashboard-category-filter">
-          <option value="all">All tracked objects</option>
-          <option value="debris">Debris &amp; defunct only</option>
-          <option value="active">Active satellites only</option>
+        <span class="visually-hidden">Object class</span>
+        <select id="dashboard-category-filter" aria-label="Object class">
+          <option value="all">All classes</option>
+          <option value="debris">Debris &amp; defunct</option>
+          <option value="active">Active satellites</option>
         </select>
       </label>
     </div>
+
+    <div class="dashboard-toolbar-right">
+      <div class="dashboard-summary-inline" aria-live="polite" title="~10% stratified sample of 35,052 in-orbit objects">
+        <span class="dashboard-summary-value" id="dashboard-visible-count">…</span>
+        <span class="dashboard-summary-label" id="dashboard-summary-label">loading</span>
+        <span class="dashboard-summary-note">~10% of 35k in-orbit</span>
+      </div>
+      <span class="dashboard-brush-pill" id="dashboard-brush-pill" hidden></span>
+      <button class="dashboard-reset" id="dashboard-reset" type="button">Reset</button>
+      <button
+        class="dashboard-tool-btn"
+        id="dashboard-toggle-panel"
+        type="button"
+        aria-pressed="false"
+      >
+        Expand 3D
+      </button>
+    </div>
   </div>
 
-  <div class="dashboard-grid">
-    <article class="dashboard-card dashboard-card-scatter">
-      <div class="dashboard-card-heading">
-        <div>
-          <span class="dashboard-view-tag">VIEW 01</span>
-          <h3>Orbital Altitude vs. Inclination &amp; Shell Density</h3>
-          <p>Enable brush to drag-select a band and cross-filter all views; hover any histogram row on the right for shell totals.</p>
-        </div>
-        <div class="dashboard-brush-controls" role="group" aria-label="View 1 tools">
-          <div class="dashboard-view-switch" role="group" aria-label="View 1 encoding mode">
-            <button class="dashboard-mini-btn is-active" type="button" data-scatter-mode="points" aria-pressed="true">Points</button>
-            <button class="dashboard-mini-btn" type="button" data-scatter-mode="density" aria-pressed="false">Density</button>
-          </div>
-          <button
-            class="dashboard-tool-btn"
-            id="dashboard-brush-toggle"
-            type="button"
-            aria-pressed="false"
-          >
-            Brush region
-          </button>
-          <button
-            class="dashboard-tool-btn dashboard-tool-btn-ghost"
-            id="dashboard-brush-clear"
-            type="button"
-            hidden
-          >
-            Clear brush
-          </button>
-        </div>
-      </div>
-      <div class="dashboard-scatter-split">
-        <div
-          class="dashboard-chart"
-          id="dashboard-scatter"
-          role="img"
-          aria-label="Scatter plot of orbital altitude and inclination"
-        ></div>
-        <div
-          class="dashboard-chart dashboard-chart-hist"
-          id="dashboard-altitude-hist"
-          role="img"
-          aria-label="Horizontal altitude shell density histogram"
-        ></div>
-      </div>
-    </article>
+  <div class="dashboard-cockpit">
+    <!-- Left 62% Full-Height Dominant 3D Globe Stage -->
+    <article class="dashboard-stage-3d" aria-label="Live 3D Orbital Shell Explorer">
+      <div
+        class="dashboard-chart-orbit"
+        id="dashboard-orbit"
+        role="img"
+        aria-label="Interactive Three.js 3D Earth globe and orbital shells"
+      ></div>
 
-    <section
-      class="dashboard-inspector"
-      id="dashboard-inspector"
-      aria-live="polite"
-      aria-label="Locked orbital object telemetry"
-      hidden
-    >
-      <div class="dashboard-inspector-head">
-        <span class="dashboard-inspector-badge" id="dashboard-inspector-badge">LOCKED TARGET</span>
-        <strong class="dashboard-inspector-name" id="dashboard-inspector-name">—</strong>
-        <span class="dashboard-inspector-meta" id="dashboard-inspector-meta">—</span>
-      </div>
-      <div class="dashboard-inspector-metrics" id="dashboard-inspector-metrics"></div>
-      <div class="dashboard-inspector-actions">
-        <button class="dashboard-tool-btn" id="dashboard-inspector-more" type="button">Full details</button>
-        <button class="dashboard-tool-btn dashboard-tool-btn-ghost" id="dashboard-inspector-clear" type="button">× Unlock</button>
-      </div>
-    </section>
-
-    <article class="dashboard-card dashboard-card-orbit">
-      <div class="dashboard-card-heading">
-        <div>
-          <span class="dashboard-view-tag">VIEW 02 · LIVE 3D</span>
-          <h3>3D Orbital Shell Geometry</h3>
-          <p>Keplerian motion with LEO &amp; GEO belts — click any object to trace its full 3D orbit ring.</p>
+      <div class="dashboard-stage-overlay-top">
+        <div class="dashboard-stage-title">
+          <span class="dashboard-view-tag">LIVE 3D · KEPLERIAN ORBITS</span>
+          <h3>Earth Orbital Shell Monitor</h3>
+          <p>Click any object to lock &amp; trace its 3D orbit · Drag to rotate · Scroll to zoom</p>
         </div>
+
         <div class="dashboard-orbit-controls" role="group" aria-label="3D view controls">
           <div class="dashboard-orbit-cams" role="group" aria-label="Camera presets">
             <button class="dashboard-mini-btn is-active" type="button" data-orbit-cam="overview" aria-pressed="true">Overview</button>
@@ -146,29 +82,91 @@
           </div>
         </div>
       </div>
-      <div
-        class="dashboard-chart dashboard-chart-orbit"
-        id="dashboard-orbit"
-        role="img"
-        aria-label="Interactive Three.js 3D Earth globe and orbital shells"
-      ></div>
+
+      <!-- Floating Bottom Telemetry HUD when a satellite is locked -->
+      <section
+        class="dashboard-inspector"
+        id="dashboard-inspector"
+        aria-live="polite"
+        aria-label="Locked orbital object telemetry"
+        hidden
+      >
+        <div class="dashboard-inspector-head">
+          <span class="dashboard-inspector-badge" id="dashboard-inspector-badge">LOCKED</span>
+          <strong class="dashboard-inspector-name" id="dashboard-inspector-name">—</strong>
+          <span class="dashboard-inspector-meta" id="dashboard-inspector-meta">—</span>
+        </div>
+        <div class="dashboard-inspector-metrics" id="dashboard-inspector-metrics"></div>
+        <div class="dashboard-inspector-actions">
+          <button class="dashboard-tool-btn" id="dashboard-inspector-more" type="button">Full details</button>
+          <button class="dashboard-tool-btn dashboard-tool-btn-ghost" id="dashboard-inspector-clear" type="button">× Unlock</button>
+        </div>
+      </section>
     </article>
 
-    <article class="dashboard-card dashboard-card-country">
-      <div class="dashboard-card-heading">
-        <div>
-          <span class="dashboard-view-tag">VIEW 03</span>
-          <h3>Country / Operator Breakdown</h3>
-          <p>Top 12 operators in the active selection — click any bar to cross-filter by owner.</p>
+    <!-- Right 38% Linked 2D Analytics Panel -->
+    <aside class="dashboard-side-panel" aria-label="Linked 2D quantitative views">
+      <article class="dashboard-card dashboard-card-scatter">
+        <div class="dashboard-card-heading">
+          <div>
+            <span class="dashboard-view-tag">ALTITUDE × INCLINATION</span>
+            <h3>Shell Density &amp; Brush Filter</h3>
+          </div>
+          <div class="dashboard-brush-controls" role="group" aria-label="View 1 tools">
+            <div class="dashboard-view-switch" role="group" aria-label="View 1 encoding mode">
+              <button class="dashboard-mini-btn is-active" type="button" data-scatter-mode="points" aria-pressed="true">Points</button>
+              <button class="dashboard-mini-btn" type="button" data-scatter-mode="density" aria-pressed="false">Density</button>
+            </div>
+            <button
+              class="dashboard-tool-btn"
+              id="dashboard-brush-toggle"
+              type="button"
+              aria-pressed="false"
+            >
+              Brush
+            </button>
+            <button
+              class="dashboard-tool-btn dashboard-tool-btn-ghost"
+              id="dashboard-brush-clear"
+              type="button"
+              hidden
+            >
+              Clear
+            </button>
+          </div>
         </div>
-      </div>
-      <div
-        class="dashboard-chart"
-        id="dashboard-country"
-        role="img"
-        aria-label="Bar chart of object owners and countries"
-      ></div>
-    </article>
+        <div class="dashboard-scatter-split">
+          <div
+            class="dashboard-chart"
+            id="dashboard-scatter"
+            role="img"
+            aria-label="Scatter plot of orbital altitude and inclination"
+          ></div>
+          <div
+            class="dashboard-chart dashboard-chart-hist"
+            id="dashboard-altitude-hist"
+            role="img"
+            aria-label="Horizontal altitude shell density histogram"
+          ></div>
+        </div>
+      </article>
+
+      <article class="dashboard-card dashboard-card-country">
+        <div class="dashboard-card-heading">
+          <div>
+            <span class="dashboard-view-tag">OPERATORS · TOP 12</span>
+            <h3>Country / Owner Breakdown</h3>
+          </div>
+          <span class="dashboard-card-hint">Click bar to filter</span>
+        </div>
+        <div
+          class="dashboard-chart"
+          id="dashboard-country"
+          role="img"
+          aria-label="Bar chart of object owners and countries"
+        ></div>
+      </article>
+    </aside>
   </div>
 
   <div class="dashboard-modal" id="dashboard-modal" hidden>

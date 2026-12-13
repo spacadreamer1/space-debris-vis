@@ -655,11 +655,19 @@
     setupScrollama();
     setMode("stacked");
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("space-debris:modechange", onModeChange);
     state.mounted = true;
+  }
+
+  function onModeChange(event) {
+    if (event.detail && event.detail.mode === "briefing") {
+      onResize();
+    }
   }
 
   function destroy() {
     window.removeEventListener("resize", onResize);
+    window.removeEventListener("space-debris:modechange", onModeChange);
     window.cancelAnimationFrame(state.resizeFrame);
     if (state.chart) {
       state.chart.dispose();

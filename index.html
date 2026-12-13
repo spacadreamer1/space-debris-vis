@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta
     name="description"
-    content="Crowded Low Earth Orbit: an interactive scrollytelling narrative and multi-view dashboard exploring space debris and orbital safety since 1957."
+    content="Crowded Low Earth Orbit: an interactive scrollytelling briefing and 3D orbital explorer revealing space debris and orbital safety since 1957."
   >
   <title>Crowded Low Earth Orbit: Space Debris and Orbital Safety</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,16 +18,25 @@
   <link rel="stylesheet" href="src/narrative/narrative.css">
   <link rel="stylesheet" href="src/dashboard/dashboard.css">
 </head>
-<body>
+<body data-mode="briefing">
   <header class="site-nav" aria-label="Primary navigation">
     <div class="site-nav-inner">
-      <a class="site-brand" href="#narrative">
+      <a class="site-brand" href="#briefing" data-switch-mode="briefing">
         <span class="site-brand-dot" aria-hidden="true"></span>
         <span>LEO SAFETY MONITOR</span>
       </a>
-      <nav class="site-links">
-        <a class="site-link" href="#narrative">01 · Briefing</a>
-        <a class="site-link" href="#dashboard">02 · Explorer</a>
+      <nav class="site-links" aria-label="Application views">
+        <a
+          class="site-link is-active"
+          href="#briefing"
+          data-mode-link="briefing"
+          aria-current="page"
+        >01 · Briefing</a>
+        <a
+          class="site-link"
+          href="#explorer"
+          data-mode-link="explorer"
+        >02 · 3D Explorer</a>
       </nav>
       <span class="site-meta">SATCAT · 1957–2026</span>
     </div>
@@ -41,15 +50,9 @@
       <p>Loading the orbital safety briefing…</p>
     </section>
 
-    <div class="section-bridge" aria-hidden="true">
-      <span class="section-bridge-line"></span>
-      <span class="section-bridge-label">From Narrative to Exploration</span>
-      <span class="section-bridge-line"></span>
-    </div>
-
-    <section id="dashboard" aria-labelledby="dashboard-title">
-      <h2 id="dashboard-title" class="visually-hidden">Interactive Orbital Explorer</h2>
-      <p>Loading the exploration panel…</p>
+    <section id="dashboard" aria-labelledby="dashboard-title" hidden>
+      <h2 id="dashboard-title" class="visually-hidden">Interactive 3D Orbital Explorer</h2>
+      <p>Loading the 3D exploration cockpit…</p>
     </section>
   </main>
 
@@ -61,6 +64,7 @@
   </footer>
 
   <script src="src/shared/dependencies.js"></script>
+  <script src="src/shared/router.js"></script>
   <script src="src/narrative/narrative.js"></script>
   <script src="src/dashboard/orbit3d.js"></script>
   <script src="src/dashboard/dashboard.js"></script>
