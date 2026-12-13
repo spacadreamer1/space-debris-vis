@@ -51,14 +51,18 @@
         </div>
       </div>
 
-      <div class="narrative-scroll-cue" aria-hidden="true">
-        <span class="narrative-scroll-line"></span>
-        <span class="narrative-scroll-label">Scroll to follow the orbital history</span>
-      </div>
+      <button
+        type="button"
+        class="narrative-scroll-cue"
+        id="narrative-start-btn"
+      >
+        <span class="narrative-scroll-line" aria-hidden="true"></span>
+        <span class="narrative-scroll-label">Start orbital briefing ↓</span>
+      </button>
     </div>
   </header>
 
-  <div class="narrative-scrolly">
+  <div class="narrative-scrolly" id="narrative-scrolly">
     <aside class="narrative-graphic" aria-label="Animated orbital object history">
       <div class="narrative-graphic-header">
         <div class="narrative-graphic-top">
@@ -96,17 +100,41 @@
         </span>
       </div>
 
-      <div class="narrative-status" aria-live="polite">
-        <span class="narrative-status-dot"></span>
-        <span class="narrative-status-text" id="narrative-status-text">
-          Loading orbital history…
-        </span>
+      <div class="narrative-footer">
+        <div class="narrative-status" aria-live="polite">
+          <span class="narrative-status-dot"></span>
+          <span class="narrative-status-text" id="narrative-status-text">
+            Loading orbital history…
+          </span>
+        </div>
+
+        <div class="narrative-stepper" role="group" aria-label="Narrative stage navigation">
+          <button
+            class="narrative-step-nav"
+            id="narrative-prev-btn"
+            type="button"
+            aria-label="Previous stage"
+          >←</button>
+          <button class="narrative-step-pill is-active" type="button" data-jump-stage="early" aria-current="step">01</button>
+          <button class="narrative-step-pill" type="button" data-jump-stage="collision">02</button>
+          <button class="narrative-step-pill" type="button" data-jump-stage="present">03</button>
+          <button
+            class="narrative-step-nav"
+            id="narrative-next-btn"
+            type="button"
+            aria-label="Next stage"
+          >→</button>
+        </div>
       </div>
+
+      <p class="narrative-source">
+        Source: CelesTrak SATCAT (Earth-centered, 1957–2026) · Major breakup debris indexed to breakup dates.
+      </p>
     </aside>
 
     <div class="narrative-steps">
       <article class="narrative-step" data-stage="early">
-        <div class="narrative-step-card">
+        <div class="narrative-step-card" tabindex="0" role="button" aria-label="Stage 01: 1957–1990">
           <div class="narrative-step-meta">
             <span class="narrative-step-index">Stage 01</span>
             <span class="narrative-step-period">1957–1990</span>
@@ -122,7 +150,7 @@
       </article>
 
       <article class="narrative-step" data-stage="collision">
-        <div class="narrative-step-card">
+        <div class="narrative-step-card" tabindex="0" role="button" aria-label="Stage 02: 2007 / 2009">
           <div class="narrative-step-meta">
             <span class="narrative-step-index">Stage 02</span>
             <span class="narrative-step-period">2007 / 2009</span>
@@ -139,7 +167,7 @@
       </article>
 
       <article class="narrative-step" data-stage="present">
-        <div class="narrative-step-card">
+        <div class="narrative-step-card" tabindex="0" role="button" aria-label="Stage 03: 2019–present">
           <div class="narrative-step-meta">
             <span class="narrative-step-index">Stage 03</span>
             <span class="narrative-step-period">2019–present</span>
@@ -155,11 +183,4 @@
       </article>
     </div>
   </div>
-
-  <p class="narrative-caption">
-    Source: CelesTrak SATCAT (Earth-centered catalogue, 1957–2026). Major
-    fragmentation debris families (Fengyun-1C, Iridium 33, Kosmos 2251,
-    Kosmos 1408) are indexed to their breakup dates rather than parent launch
-    dates.
-  </p>
 </div>

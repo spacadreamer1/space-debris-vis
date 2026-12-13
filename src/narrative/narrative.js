@@ -478,18 +478,114 @@
         element.removeAttribute("aria-current");
       }
     });
+
+    const stageKeys = Object.keys(STAGES);
+    state.root.querySelectorAll(".narrative-step-pill").forEach((pill) => {
+      const active = pill.dataset.jumpStage === stageId;
+      pill.classList.toggle("is-active", active);
+      if (active) {
+        pill.setAttribute("aria-current", "step");
+      } else {
+        pill.removeAttribute("aria-current");
+      }
+    });
+
+    const prevBtn = state.root.querySelector("#narrative-prev-btn");
+    const nextBtn = state.root.querySelector("#narrative-next-btn");
+    if (prevBtn) {
+      prevBtn.disabled = stageIndex <= 0;
+    }
+    if (nextBtn) {
+      nextBtn.disabled = stageIndex >= stageKeys.length - 1;
+    }
+  }
+
+  function jumpToStage(stageId, scrollIntoView = true) {
+    if (!STAGES[stageId]) {
+      return;
+    }
+    setStage(stageId);
+    if (scrollIntoView && state.root) {
+      if (stageId === "early") {
+        const scrolly = state.root.querySelector("#narrative-scrolly");
+        if (scrolly && typeof scrolly.scrollIntoView === "function") {
+          scrolly.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+      }
+      const stepEl = state.root.querySelector(
+        `.narrative-step[data-stage="${stageId}"]`
+      );
+      if (stepEl && typeof stepEl.scrollIntoView === "function") {
+        stepEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }
+
+  function bindNavigationControls() {
+    const startBtn = state.root.querySelector("#narrative-start-btn");
+    if (startBtn) {
+      startBtn.addEventListener("click", () => {
+        const scrolly = state.root.querySelector("#narrative-scrolly");
+        if (scrolly) {
+          scrolly.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+
+    state.root.querySelectorAll(".narrative-step").forEach((step) => {
+      const card = step.querySelector(".narrative-step-card");
+      if (!card) {
+        return;
+      }
+      const activate = () => jumpToStage(step.dataset.stage, true);
+      card.addEventListener("click", activate);
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    state.root.querySelectorAll(".narrative-step-pill").forEach((pill) => {
+      pill.addEventListener("click", () =>
+        jumpToStage(pill.dataset.jumpStage, true)
+      );
+    });
+
+    const prevBtn = state.root.querySelector("#narrative-prev-btn");
+    const nextBtn = state.root.querySelector("#narrative-next-btn");
+    const stageKeys = Object.keys(STAGES);
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => {
+        const idx = stageKeys.indexOf(state.stageId);
+        if (idx > 0) {
+          jumpToStage(stageKeys[idx - 1], true);
+        }
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        const idx = stageKeys.indexOf(state.stageId);
+        if (idx >= 0 && idx < stageKeys.length - 1) {
+          jumpToStage(stageKeys[idx + 1], true);
+        }
+      });
+    }
   }
 
   function setupScrollama() {
-    const mobileOffset =
+    const triggerOffset =
       typeof window.innerWidth === "number" && window.innerWidth <= 900
         ? 0.72
-        : 0.55;
+        : 0.48;
     state.scroller = window
       .scrollama()
       .setup({
         step: ".narrative-step",
-        offset: mobileOffset,
+        offset: triggerOffset,
         progress: false,
       })
       .onStepEnter(({ element }) => setStage(element.dataset.stage));
@@ -554,6 +650,7 @@
     root.querySelectorAll(".narrative-mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => setMode(btn.dataset.mode));
     });
+    bindNavigationControls();
     state.chart = window.echarts.init(root.querySelector("#narrative-chart"));
     setupScrollama();
     setMode("stacked");
