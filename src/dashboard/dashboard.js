@@ -190,6 +190,7 @@
   function updateSummaryUI() {
     const countEl = state.root.querySelector("#dashboard-visible-count");
     const labelEl = state.root.querySelector("#dashboard-summary-label");
+    const noteEl = state.root.querySelector("#dashboard-summary-note");
     const minOut = state.root.querySelector("#dashboard-altitude-min-value");
     const maxOut = state.root.querySelector("#dashboard-altitude-max-value");
     const minInput = state.root.querySelector("#dashboard-altitude-min");
@@ -200,6 +201,12 @@
     const activeCount = state.brushed.filter(isActiveObject).length;
     const debrisCount = state.brushed.length - activeCount;
     labelEl.textContent = `${formatNumber(debrisCount)} debris · ${formatNumber(activeCount)} active`;
+    if (noteEl) {
+      noteEl.textContent =
+        state.brushed.length === state.objects.length
+          ? "~10% of 35k in-orbit"
+          : `of ${formatNumber(state.objects.length)} sample (~10%)`;
+    }
 
     minOut.textContent = `${formatNumber(Math.round(state.range[0]))} km`;
     maxOut.textContent = `${formatNumber(Math.round(state.range[1]))} km`;
